@@ -25,3 +25,12 @@ my_eval.txt
 # Local RealSense capture runs (large PNG sequences)
 depthData/
 depthData/runs/
+# ── Ablation study: machine-specific paths and outputs ───────────────────────
+# Written by scripts/setup_env.sh; points at this host's workspace.
+env.sh
+# Symlinks into $ACV_ROOT created by setup_env.sh
+datasets
+ablation_runs
+# Locally resolved package versions (regenerate with setup_env.sh --force).
+# Committed intentionally on release branches; ignored during development.
+# requirements-lock.txt

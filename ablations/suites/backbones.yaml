@@ -1,0 +1,56 @@
+name: backbones
+group: backbone
+description: >
+  B1 -- Encoder ablation over a 7-family x 5-size grid (see
+  docs/backbone_zoo.json for the measured parameter counts and feature
+  geometry of every entry). Two questions are separated here:
+
+    (i)  does encoder *family* matter beyond encoder *size*? Families are
+         convnet-mobile / -efficient / -residual / -modern, hybrid-mobile,
+         transformer-hier and transformer-plain, each sampled at several
+         sizes, so family and capacity are not confounded.
+    (ii) does the DoG mechanism still pay for itself as the encoder grows?
+         A matched no-DoG arm is run for one representative encoder per
+         family; if the DoG gain shrinks monotonically with encoder capacity,
+         the mechanism is compensating for a weak encoder rather than adding
+         something an encoder cannot learn.
+
+  The decoder width and the bottleneck projection are held constant across
+  every arm, so a bigger encoder never silently buys a bigger decoder.
+
+seeds: [0]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    pretrained: true
+    dog_enabled: true
+    branch_ch: 64
+    bottleneck_ch: 128
+
+generate:
+  # every encoder in the zoo, DoG on
+  - kind: backbones
+  # matched no-DoG control, one representative encoder per family
+  - kind: grid
+    params:
+      model.dog_enabled: [false]
+      model.backbone: [mnv3s, effb0ns, r18, cnxt_a, fastvit_t8, pvt_b0, dinov2_s]

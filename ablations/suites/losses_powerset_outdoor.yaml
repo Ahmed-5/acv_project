@@ -1,0 +1,49 @@
+name: losses_powerset_outdoor
+group: loss_outdoor
+description: >
+  A2 -- Complete loss power set, outdoor. The exact counterpart of A1 on
+  Virtual KITTI 2: same 124 subsets, same step budget, same schedule, only the
+  training domain changes. Because vKITTI2 ground truth is rendered, its depth
+  discontinuities are perfectly sharp, so the edge-bleeding metrics have their
+  full dynamic range here (on NYU the colourisation-inpainted GT is itself
+  ~3.5 px soft, which is why ebw_excess rather than ebw is the comparable
+  quantity indoors).
+
+  Pairing A1 and A2 is what licenses the central claim of the loss study: that
+  the ranking of loss subsets is or is not stable across domains.
+
+seeds: [0]
+
+base:
+  data:
+    train: vkitti2
+    val: vkitti2
+    val_split: dev
+    eval_sets: [diode_outdoor, kitti_sel]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+    augment: true
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    lr_dog_frac: 0.1
+    weight_decay: 1.0e-5
+    ema_decay: 0.999
+    ema_warmup: 400
+    amp_dtype: bf16
+  eval:
+    alignment: median
+    boundary: true
+    primary: a1
+  model:
+    backbone: effb0ns
+    pretrained: true
+    dog_enabled: true
+
+generate:
+  - kind: loss_combinations
+    mode: powerset_supervised

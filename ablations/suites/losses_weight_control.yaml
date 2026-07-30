@@ -1,0 +1,31 @@
+name: losses_weight_control
+group: loss_weight_control
+description: >
+  A4 -- Control for the loss-scale confound. In the power set each active term
+  keeps its tuned weight, so subsets with more terms also have a larger total
+  loss and therefore a larger effective step size. This suite re-runs the same
+  representative subsets with the active weights renormalised to a constant
+  total, which equalises gradient magnitude across subsets. If the ranking is
+  preserved, the power-set conclusions are about the terms and not about loss
+  scale; if it is not, the paper has to say so.
+
+seeds: [0, 1]
+
+base:
+  data: {train: nyu, val: nyu, val_split: dev, eval_sets: [], img_size: [240, 320],
+         batch_size: 16, num_workers: 6, train_limit: 24000, val_limit: 500}
+  optim: {total_steps: 1500, max_lr: 3.0e-4, ema_decay: 0.999, ema_warmup: 400}
+  eval: {alignment: median, boundary: true}
+  model: {backbone: effb0ns, pretrained: true}
+
+generate:
+  - kind: grid
+    params:
+      loss_weight_mode: [fixed, normalized]
+      loss_terms:
+        - [si]
+        - [si, log_grad]
+        - [si, berhu, log10]
+        - [si, log_grad, vnl]
+        - [si, log_grad, consistency, edge]
+        - [si, berhu, log10, log_grad, vnl, consistency, edge]

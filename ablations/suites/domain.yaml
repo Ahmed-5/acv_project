@@ -1,0 +1,69 @@
+name: domain
+group: domain
+description: >
+  D -- Indoor vs. outdoor. A full train-domain x test-domain matrix: each arm
+  trains on one domain and is evaluated on both, including the two DIODE
+  splits, which come from the same laser scanner indoors and outdoors and so
+  isolate the *scene* shift from the usual sensor shift.
+
+  Crossed with three loss configurations (SI only, SI + gradient, full), the
+  matrix answers the question the loss study cannot answer on its own: are the
+  loss terms that help indoors the same ones that help outdoors, or is the
+  gradient/smoothness family only paying off in the domain whose ground truth
+  happens to have soft edges?
+
+  Depth ranges differ by domain (10 m indoor, 80 m outdoor) and are set per
+  dataset, and every evaluation is median-aligned, so the cross-domain numbers
+  measure structure rather than scale transfer.
+
+  Note on splits: unlike the screening suites, this one reports numbers on the
+  official test splits (nyu, vkitti2) as well as the dev split. That is
+  deliberate and does not breach the "no selection on test" rule -- the arms
+  here are fixed in advance and nothing is selected from the results, so the
+  matrix is a measurement rather than a search.
+
+seeds: [0, 1]
+
+base:
+  data:
+    val_split: dev
+    eval_sets: [nyu, vkitti2, diode_indoor, diode_outdoor, kitti_sel]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 400
+    eval_limit: 250
+  optim:
+    total_steps: 2000
+    max_lr: 3.0e-4
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+
+generate:
+  - kind: explicit
+    variants:
+      - name: indoor_si
+        overrides: {data.train: nyu, data.val: nyu, loss_terms: [si]}
+        tags: {train_domain: indoor, loss: si}
+      - name: indoor_si_grad
+        overrides: {data.train: nyu, data.val: nyu, loss_terms: [si, log_grad]}
+        tags: {train_domain: indoor, loss: si+grad}
+      - name: indoor_full
+        overrides: {data.train: nyu, data.val: nyu}
+        tags: {train_domain: indoor, loss: full}
+      - name: outdoor_si
+        overrides: {data.train: vkitti2, data.val: vkitti2, loss_terms: [si]}
+        tags: {train_domain: outdoor, loss: si}
+      - name: outdoor_si_grad
+        overrides: {data.train: vkitti2, data.val: vkitti2, loss_terms: [si, log_grad]}
+        tags: {train_domain: outdoor, loss: si+grad}
+      - name: outdoor_full
+        overrides: {data.train: vkitti2, data.val: vkitti2}
+        tags: {train_domain: outdoor, loss: full}

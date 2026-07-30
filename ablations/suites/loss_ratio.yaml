@@ -1,0 +1,75 @@
+name: loss_ratio
+group: lratio
+description: >
+  A5 -- Is the collapse a weight-RATIO effect? Closing a gap in A4.
+
+  A1 found that ten subsets never learn depth, and attributed it to the
+  gradient term's weight (0.25) drowning the only scale-carrying term present
+  -- e.g. log10 at 0.025, a ten-to-one imbalance. A4 was supposed to control
+  for that, but it cannot: `weight_mode: normalized` rescales every active
+  weight by a *common* factor, so it equalises the total loss magnitude while
+  leaving every pairwise ratio exactly as it was. It controls for effective
+  step size, not for term balance. And every subset A4 tested contains `si`,
+  so none of them was at risk of collapsing in the first place.
+
+  This suite tests the ratio directly on the subset that actually collapsed.
+  `log10` carries absolute scale; `log_grad` does not. If the collapse is a
+  ratio effect, lowering `log_grad`'s weight should recover a working model
+  with no change of terms at all.
+
+  `log_grad` alone is included as the control that must NOT recover: a loss
+  defined purely on log-depth differences is invariant to a global scale
+  factor, so no weight can make it determine absolute depth. If it collapses
+  at every weight while log10+log_grad recovers, the two failure modes are
+  cleanly separated -- one is a fixable imbalance, the other is a missing
+  degree of freedom.
+
+seeds: [0]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: []
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+
+generate:
+  - kind: explicit
+    variants:
+      - name: log10_only
+        overrides: {loss_terms: [log10]}
+        tags: {role: reference, ratio: "n/a"}
+      - name: log10+grad_w0.25
+        overrides: {loss_terms: [log10, log_grad]}
+        tags: {role: collapsed-in-A1, ratio: "10:1 grad"}
+      - name: log10+grad_w0.05
+        overrides: {loss_terms: [log10, log_grad], loss_weights: {log_grad: 0.05}}
+        tags: {role: ratio-test, ratio: "2:1 grad"}
+      - name: log10+grad_w0.01
+        overrides: {loss_terms: [log10, log_grad], loss_weights: {log_grad: 0.01}}
+        tags: {role: ratio-test, ratio: "1:2.5 log10"}
+      - name: log10+grad_w0.0025
+        overrides: {loss_terms: [log10, log_grad], loss_weights: {log_grad: 0.0025}}
+        tags: {role: ratio-test, ratio: "1:10 log10"}
+      - name: grad_only_w0.25
+        overrides: {loss_terms: [log_grad]}
+        tags: {role: must-not-recover, ratio: "no scale term"}
+      - name: grad_only_w0.0025
+        overrides: {loss_terms: [log_grad], loss_weights: {log_grad: 0.0025}}
+        tags: {role: must-not-recover, ratio: "no scale term"}

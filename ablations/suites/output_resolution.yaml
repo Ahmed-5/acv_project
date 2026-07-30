@@ -1,0 +1,61 @@
+name: output_resolution
+group: outres
+description: >
+  E -- Output resolution as a cause of edge bleeding.
+
+  The shipped decoder stops at the finest encoder level and predicts depth at
+  half the input resolution, then bilinearly upsamples it. A bilinear x2
+  upsample spreads any step over at least two pixels, so there is an
+  architectural floor on boundary sharpness that no loss term can get under.
+  The screening tier makes this concrete: every loss subset lands at boundary
+  F1 ~0.005, which the calibration in docs/edge_metric_calibration.json places
+  between a sigma=4 and a sigma=8 Gaussian blur of the ground truth.
+
+  This suite tests whether that floor, rather than the loss, is what dominates
+  the edge-bleeding metrics. Four output paths are compared at matched
+  parameter cost (3.85 - 3.89 M):
+
+    bilinear          predict low-res, interpolate depth            (shipped)
+    feature_bilinear  interpolate features, predict at full res     (no extra params)
+    pixelshuffle      learned sub-pixel upsample, then predict      (+0.04 M)
+    convtranspose     learned transposed conv, then predict         (+0.02 M)
+
+  Crossed with three loss configurations, so the paper can say whether the
+  gradient loss and the output path are additive or whether one subsumes the
+  other -- the interaction that decides which of the two the model should
+  actually spend its budget on.
+
+seeds: [0, 1]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+
+generate:
+  - kind: grid
+    params:
+      model.final_upsample: [bilinear, feature_bilinear, pixelshuffle, convtranspose]
+      loss_terms:
+        - [si]
+        - [si, log_grad]
+        - [si, berhu, log10, log_grad, vnl, consistency, edge]

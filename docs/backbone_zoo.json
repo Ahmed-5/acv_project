@@ -1,0 +1,1429 @@
+{
+  "device": "cuda",
+  "pretrained": false,
+  "input_hw": [
+    320,
+    416
+  ],
+  "torch": "2.13.0+cu126",
+  "records": [
+    {
+      "key": "mnv3s",
+      "timm_name": "mobilenetv3_small_100.lamb_in1k",
+      "family": "convnet-mobile",
+      "bin": "pico",
+      "note": "the smallest sensible encoder; FastDepth-class budget",
+      "encoder_params_m": 0.927,
+      "channels": [
+        16,
+        16,
+        24,
+        48,
+        576
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 1.181,
+      "encoder_m": 1.001,
+      "decoder_m": 0.163,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 8.71,
+      "fps": 114.8,
+      "peak_mem_mb": 752.0,
+      "status": "ok"
+    },
+    {
+      "key": "mnv2",
+      "timm_name": "mobilenetv2_100.ra_in1k",
+      "family": "convnet-mobile",
+      "bin": "tiny",
+      "note": "FastDepth V2's backbone family",
+      "encoder_params_m": 1.812,
+      "channels": [
+        16,
+        24,
+        32,
+        96,
+        320
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 2.058,
+      "encoder_m": 1.853,
+      "decoder_m": 0.189,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 8.7,
+      "fps": 114.9,
+      "peak_mem_mb": 1077.0,
+      "status": "ok"
+    },
+    {
+      "key": "mnv3l",
+      "timm_name": "mobilenetv3_large_100.ra_in1k",
+      "family": "convnet-mobile",
+      "bin": "tiny",
+      "note": "",
+      "encoder_params_m": 2.972,
+      "channels": [
+        16,
+        24,
+        40,
+        112,
+        960
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.312,
+      "encoder_m": 3.095,
+      "decoder_m": 0.201,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 9.69,
+      "fps": 103.2,
+      "peak_mem_mb": 915.0,
+      "status": "ok"
+    },
+    {
+      "key": "mnv4c",
+      "timm_name": "mobilenetv4_conv_small.e2400_r224_in1k",
+      "family": "convnet-mobile",
+      "bin": "tiny",
+      "note": "2024 mobile design; tests whether newer mobile blocks help depth",
+      "encoder_params_m": 1.262,
+      "channels": [
+        32,
+        32,
+        64,
+        96,
+        960
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 1.608,
+      "encoder_m": 1.385,
+      "decoder_m": 0.206,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 8.62,
+      "fps": 116.1,
+      "peak_mem_mb": 804.0,
+      "status": "ok"
+    },
+    {
+      "key": "effb0ns",
+      "timm_name": "tf_efficientnet_b0.ns_jft_in1k",
+      "family": "convnet-efficient",
+      "bin": "tiny",
+      "note": "DoGDepthNet default encoder (Noisy-Student weights)",
+      "encoder_params_m": 3.595,
+      "channels": [
+        16,
+        24,
+        40,
+        112,
+        320
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.853,
+      "encoder_m": 3.637,
+      "decoder_m": 0.201,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 10.79,
+      "fps": 92.7,
+      "peak_mem_mb": 1145.4,
+      "status": "ok"
+    },
+    {
+      "key": "effb0",
+      "timm_name": "efficientnet_b0.ra_in1k",
+      "family": "convnet-efficient",
+      "bin": "tiny",
+      "note": "same architecture, plain IN1k weights: isolates the pretraining recipe",
+      "encoder_params_m": 3.595,
+      "channels": [
+        16,
+        24,
+        40,
+        112,
+        320
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.853,
+      "encoder_m": 3.637,
+      "decoder_m": 0.201,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 10.45,
+      "fps": 95.7,
+      "peak_mem_mb": 1143.6,
+      "status": "ok"
+    },
+    {
+      "key": "effb2",
+      "timm_name": "tf_efficientnet_b2.ns_jft_in1k",
+      "family": "convnet-efficient",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 7.203,
+      "channels": [
+        16,
+        24,
+        48,
+        120,
+        352
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 7.472,
+      "encoder_m": 7.248,
+      "decoder_m": 0.208,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 12.91,
+      "fps": 77.4,
+      "peak_mem_mb": 1367.3,
+      "status": "ok"
+    },
+    {
+      "key": "effb3",
+      "timm_name": "tf_efficientnet_b3.ns_jft_in1k",
+      "family": "convnet-efficient",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 10.103,
+      "channels": [
+        24,
+        32,
+        48,
+        136,
+        384
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 10.392,
+      "encoder_m": 10.153,
+      "decoder_m": 0.223,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 13.9,
+      "fps": 71.9,
+      "peak_mem_mb": 1619.9,
+      "status": "ok"
+    },
+    {
+      "key": "effb5",
+      "timm_name": "tf_efficientnet_b5.ns_jft_in1k",
+      "family": "convnet-efficient",
+      "bin": "base",
+      "note": "",
+      "encoder_params_m": 27.288,
+      "channels": [
+        24,
+        40,
+        64,
+        176,
+        512
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 27.633,
+      "encoder_m": 27.354,
+      "decoder_m": 0.263,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 18.39,
+      "fps": 54.4,
+      "peak_mem_mb": 2413.6,
+      "status": "ok"
+    },
+    {
+      "key": "effv2s",
+      "timm_name": "tf_efficientnetv2_s.in21k_ft_in1k",
+      "family": "convnet-efficient",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 19.847,
+      "channels": [
+        24,
+        48,
+        64,
+        160,
+        256
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 20.149,
+      "encoder_m": 19.88,
+      "decoder_m": 0.252,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 17.44,
+      "fps": 57.3,
+      "peak_mem_mb": 1600.4,
+      "status": "ok"
+    },
+    {
+      "key": "r18",
+      "timm_name": "resnet18.a1_in1k",
+      "family": "convnet-residual",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 11.177,
+      "channels": [
+        64,
+        64,
+        128,
+        256,
+        512
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 11.661,
+      "encoder_m": 11.242,
+      "decoder_m": 0.402,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.9,
+      "fps": 126.5,
+      "peak_mem_mb": 971.6,
+      "status": "ok"
+    },
+    {
+      "key": "r34",
+      "timm_name": "resnet34.a1_in1k",
+      "family": "convnet-residual",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 21.285,
+      "channels": [
+        64,
+        64,
+        128,
+        256,
+        512
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 21.769,
+      "encoder_m": 21.35,
+      "decoder_m": 0.402,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 4.67,
+      "fps": 214.3,
+      "peak_mem_mb": 1062.6,
+      "status": "ok"
+    },
+    {
+      "key": "r50",
+      "timm_name": "resnet50.a1_in1k",
+      "family": "convnet-residual",
+      "bin": "small",
+      "note": "the classic depth-estimation encoder (Eigen/Laina/BTS lineage)",
+      "encoder_params_m": 23.508,
+      "channels": [
+        64,
+        256,
+        512,
+        1024,
+        2048
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 26.984,
+      "encoder_m": 23.77,
+      "decoder_m": 3.198,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 5.23,
+      "fps": 191.2,
+      "peak_mem_mb": 1536.4,
+      "status": "ok"
+    },
+    {
+      "key": "r101",
+      "timm_name": "resnet101.a1_in1k",
+      "family": "convnet-residual",
+      "bin": "base",
+      "note": "",
+      "encoder_params_m": 42.5,
+      "channels": [
+        64,
+        256,
+        512,
+        1024,
+        2048
+      ],
+      "reductions": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 5,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 45.976,
+      "encoder_m": 42.763,
+      "decoder_m": 3.198,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.37,
+      "fps": 135.7,
+      "peak_mem_mb": 1826.5,
+      "status": "ok"
+    },
+    {
+      "key": "cnxt_a",
+      "timm_name": "convnext_atto.d2_in1k",
+      "family": "convnet-modern",
+      "bin": "tiny",
+      "note": "",
+      "encoder_params_m": 3.374,
+      "channels": [
+        40,
+        80,
+        160,
+        320
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.664,
+      "encoder_m": 3.415,
+      "decoder_m": 0.233,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 4.23,
+      "fps": 236.4,
+      "peak_mem_mb": 432.2,
+      "status": "ok"
+    },
+    {
+      "key": "cnxt_t",
+      "timm_name": "convnext_tiny.fb_in22k_ft_in1k",
+      "family": "convnet-modern",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 27.819,
+      "channels": [
+        96,
+        192,
+        384,
+        768
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 28.549,
+      "encoder_m": 27.917,
+      "decoder_m": 0.615,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 4.75,
+      "fps": 210.4,
+      "peak_mem_mb": 973.0,
+      "status": "ok"
+    },
+    {
+      "key": "cnxt_s",
+      "timm_name": "convnext_small.fb_in22k_ft_in1k",
+      "family": "convnet-modern",
+      "bin": "base",
+      "note": "",
+      "encoder_params_m": 49.453,
+      "channels": [
+        96,
+        192,
+        384,
+        768
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 50.183,
+      "encoder_m": 49.552,
+      "decoder_m": 0.615,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.89,
+      "fps": 126.7,
+      "peak_mem_mb": 1392.4,
+      "status": "ok"
+    },
+    {
+      "key": "cnxt_b",
+      "timm_name": "convnext_base.fb_in22k_ft_in1k",
+      "family": "convnet-modern",
+      "bin": "large",
+      "note": "",
+      "encoder_params_m": 87.564,
+      "channels": [
+        128,
+        256,
+        512,
+        1024
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 88.664,
+      "encoder_m": 87.696,
+      "decoder_m": 0.952,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 8.38,
+      "fps": 119.4,
+      "peak_mem_mb": 1862.3,
+      "status": "ok"
+    },
+    {
+      "key": "fastvit_t8",
+      "timm_name": "fastvit_t8.apple_dist_in1k",
+      "family": "hybrid-mobile",
+      "bin": "tiny",
+      "note": "reparameterisable conv/attention hybrid built for phone latency",
+      "encoder_params_m": 3.172,
+      "channels": [
+        48,
+        96,
+        192,
+        384
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.509,
+      "encoder_m": 3.221,
+      "decoder_m": 0.271,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 5.92,
+      "fps": 168.9,
+      "peak_mem_mb": 750.9,
+      "status": "ok"
+    },
+    {
+      "key": "edgenext_s",
+      "timm_name": "edgenext_small.usi_in1k",
+      "family": "hybrid-mobile",
+      "bin": "small",
+      "note": "split depth-wise transpose attention; resolution agnostic",
+      "encoder_params_m": 5.281,
+      "channels": [
+        48,
+        96,
+        160,
+        304
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 5.58,
+      "encoder_m": 5.32,
+      "decoder_m": 0.244,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 6.64,
+      "fps": 150.6,
+      "peak_mem_mb": 574.3,
+      "status": "ok"
+    },
+    {
+      "key": "repvit_m1",
+      "timm_name": "repvit_m1.dist_in1k",
+      "family": "hybrid-mobile",
+      "bin": "tiny",
+      "note": "",
+      "encoder_params_m": 4.714,
+      "channels": [
+        48,
+        96,
+        192,
+        384
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 5.051,
+      "encoder_m": 4.763,
+      "decoder_m": 0.271,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.09,
+      "fps": 141.0,
+      "peak_mem_mb": 632.5,
+      "status": "ok"
+    },
+    {
+      "key": "pvt_b0",
+      "timm_name": "pvt_v2_b0.in1k",
+      "family": "transformer-hier",
+      "bin": "tiny",
+      "note": "SegFormer-style hierarchical attention at mobile scale",
+      "encoder_params_m": 3.41,
+      "channels": [
+        32,
+        64,
+        160,
+        256
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 3.682,
+      "encoder_m": 3.443,
+      "decoder_m": 0.223,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 5.28,
+      "fps": 189.4,
+      "peak_mem_mb": 498.9,
+      "status": "ok"
+    },
+    {
+      "key": "pvt_b1",
+      "timm_name": "pvt_v2_b1.in1k",
+      "family": "transformer-hier",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 13.496,
+      "channels": [
+        64,
+        128,
+        320,
+        512
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 14.026,
+      "encoder_m": 13.562,
+      "decoder_m": 0.448,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 5.3,
+      "fps": 188.8,
+      "peak_mem_mb": 799.3,
+      "status": "ok"
+    },
+    {
+      "key": "pvt_b2",
+      "timm_name": "pvt_v2_b2.in1k",
+      "family": "transformer-hier",
+      "bin": "base",
+      "note": "",
+      "encoder_params_m": 24.85,
+      "channels": [
+        64,
+        128,
+        320,
+        512
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 25.38,
+      "encoder_m": 24.916,
+      "decoder_m": 0.448,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.55,
+      "fps": 132.5,
+      "peak_mem_mb": 1205.3,
+      "status": "ok"
+    },
+    {
+      "key": "davit_t",
+      "timm_name": "davit_tiny.msft_in1k",
+      "family": "transformer-hier",
+      "bin": "small",
+      "note": "",
+      "encoder_params_m": 27.59,
+      "channels": [
+        96,
+        192,
+        384,
+        768
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 32,
+      "padded_hw": [
+        320,
+        416
+      ],
+      "total_m": 28.32,
+      "encoder_m": 27.688,
+      "decoder_m": 0.615,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 6.92,
+      "fps": 144.6,
+      "peak_mem_mb": 992.0,
+      "status": "ok"
+    },
+    {
+      "key": "swin_t",
+      "timm_name": "swin_tiny_patch4_window7_224.ms_in22k_ft_in1k",
+      "family": "transformer-hier",
+      "bin": "small",
+      "note": "the NeWCRFs / BinsFormer encoder class",
+      "encoder_params_m": 27.518,
+      "channels": [
+        96,
+        192,
+        384,
+        768
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 28,
+      "padded_hw": [
+        336,
+        420
+      ],
+      "total_m": 28.248,
+      "encoder_m": 27.616,
+      "decoder_m": 0.615,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.7,
+      "fps": 129.8,
+      "peak_mem_mb": 1050.7,
+      "status": "ok"
+    },
+    {
+      "key": "swin_s",
+      "timm_name": "swin_small_patch4_window7_224.ms_in22k_ft_in1k",
+      "family": "transformer-hier",
+      "bin": "base",
+      "note": "",
+      "encoder_params_m": 48.836,
+      "channels": [
+        96,
+        192,
+        384,
+        768
+      ],
+      "reductions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": false,
+      "size_multiple": 28,
+      "padded_hw": [
+        336,
+        420
+      ],
+      "total_m": 49.566,
+      "encoder_m": 48.934,
+      "decoder_m": 0.615,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 12.13,
+      "fps": 82.4,
+      "peak_mem_mb": 1500.0,
+      "status": "ok"
+    },
+    {
+      "key": "dinov2_s",
+      "timm_name": "vit_small_patch14_dinov2.lvd142m",
+      "family": "transformer-plain",
+      "bin": "small",
+      "note": "the encoder behind Depth Anything / Metric3D",
+      "encoder_params_m": 22.055,
+      "channels": [
+        384,
+        384,
+        384,
+        384
+      ],
+      "reductions": [
+        14,
+        14,
+        14,
+        14
+      ],
+      "num_levels": 4,
+      "synthetic_pyramid": true,
+      "size_multiple": 14,
+      "padded_hw": [
+        322,
+        420
+      ],
+      "total_m": 23.311,
+      "encoder_m": 22.105,
+      "decoder_m": 1.19,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 7.8,
+      "fps": 128.2,
+      "peak_mem_mb": 2874.0,
+      "status": "ok"
+    },
+    {
+      "key": "dinov2_b",
+      "timm_name": "vit_base_patch14_dinov2.lvd142m",
+      "family": "transformer-plain",
+      "bin": "large",
+      "note": "",
+      "encoder_params_m": 86.578,
+      "channels": [
+        768,
+        768,
+        768
+      ],
+      "reductions": [
+        14,
+        14,
+        14
+      ],
+      "num_levels": 3,
+      "synthetic_pyramid": true,
+      "size_multiple": 14,
+      "padded_hw": [
+        322,
+        420
+      ],
+      "total_m": 89.4,
+      "encoder_m": 86.677,
+      "decoder_m": 2.707,
+      "head_m": 0.005,
+      "dog_params": 6,
+      "out_shape": [
+        2,
+        1,
+        320,
+        416
+      ],
+      "out_matches_input": true,
+      "grad_ok": true,
+      "input_hw": [
+        320,
+        416
+      ],
+      "latency_ms": 9.23,
+      "fps": 108.3,
+      "peak_mem_mb": 2257.9,
+      "status": "ok"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# =============================================================================
+# DoGDepthNet — ablation-study requirements (Python 3.10–3.12)
+# =============================================================================
+# torch / torchvision are NOT listed here: scripts/setup_env.sh installs them
+# from the CUDA-matched PyTorch wheel index before processing this file.
+#
+#   bash scripts/setup_env.sh          # preferred
+#   pip install -r requirements-ablation.txt   # if torch is already present
+# =============================================================================
+
+# ── Numerical core ───────────────────────────────────────────────────────────
+numpy>=1.26,<2.3
+scipy>=1.11
+pandas>=2.1
+
+# ── Model zoo (backbone ablation depends on this) ────────────────────────────
+timm>=1.0.9
+
+# ── Vision / IO ──────────────────────────────────────────────────────────────
+opencv-contrib-python-headless>=4.9
+Pillow>=10.2
+h5py>=3.10
+imageio>=2.34
+scikit-image>=0.22
+
+# ── Dataset acquisition ──────────────────────────────────────────────────────
+datasets>=2.19
+huggingface_hub>=0.24
+pyarrow>=15.0
+gdown>=5.1
+
+# ── Experiment plumbing ──────────────────────────────────────────────────────
+PyYAML>=6.0
+tqdm>=4.66
+rich>=13.7
+
+# ── Analysis / reporting ─────────────────────────────────────────────────────
+matplotlib>=3.8
+statsmodels>=0.14
+tabulate>=0.9

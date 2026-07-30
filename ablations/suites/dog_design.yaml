@@ -1,0 +1,96 @@
+name: dog_design
+group: dog
+description: >
+  C -- DoG-specific design ablations, one factor at a time from the reference
+  configuration (EfficientNet-B0, 3 learnable scales, 9x9 kernels, RGB input,
+  attention-gated injection, 2 decoder branches, 64-bin AdaBins head).
+
+  This is the part of the study that has to justify the paper's own
+  contribution, so each factor targets a specific claim:
+
+    C1 scales        is a 3-octave bank the right amount of multi-scale?
+    C2 kernel size   does the DoG need a 9x9 support, or is it really acting
+                     as a cheap high-pass that a 5x5 would give for free?
+    C3 learnability  do the sigmas actually need gradients, or does a fixed
+                     geometric ladder do as well? (reported together with the
+                     learned sigma trajectory, which the runner records)
+    C4 sigma init    if learnable sigmas matter, are they escaping their
+                     initialisation or just staying put?
+    C5 colour        does the DoG need colour, or is luminance enough? A
+                     grayscale bank is 3x cheaper.
+    C6 injection     attention gate vs. plain concat vs. additive projection
+                     vs. no injection at all -- isolates *gating* from
+                     *having DoG features present*.
+    C7 branches      are two parallel decoders doing anything a single wider
+                     decoder would not?
+    C8 head          adaptive bins vs. direct sigmoid regression.
+    C9 bins          how much of the head's benefit is the bin count?
+    C10 width        decoder width, to place every other effect on a
+                     parameter-cost scale.
+
+  C6 x C1 is additionally run as a small factorial, because "how DoG enters
+  the decoder" and "how many DoG scales exist" are the two factors most likely
+  to interact.
+
+seeds: [0]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    lr_dog_frac: 0.1
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+
+generate:
+  - kind: explicit
+    variants:
+      - {name: reference, overrides: {}, tags: {factor: reference}}
+      - {name: no_dog,    overrides: {model.dog_enabled: false}, tags: {factor: reference}}
+
+  - kind: grid                                            # C1
+    params: {model.dog_scales: [1, 2, 3, 4, 5]}
+  - kind: grid                                            # C2
+    params: {model.dog_kernel_size: [5, 7, 9, 13, 17]}
+  - kind: grid                                            # C3
+    params: {model.dog_learnable_sigma: [true, false]}
+  - kind: grid                                            # C4
+    params: {model.dog_sigma_base: [0.25, 0.5, 1.0, 2.0]}
+  - kind: grid                                            # C5
+    params: {model.dog_input: [rgb, gray]}
+  - kind: grid                                            # C6
+    params: {model.dog_gate: [attention, concat, add, none]}
+  - kind: grid                                            # C7
+    params: {model.branches: [1, 2]}
+  - kind: grid                                            # C8
+    params: {model.head: [adabins, direct]}
+  - kind: grid                                            # C9
+    params: {model.n_bins: [16, 32, 64, 128, 256]}
+  - kind: grid                                            # C10
+    params: {model.branch_ch: [32, 64, 128]}
+  - kind: grid                                            # C6 x C1 interaction
+    params:
+      model.dog_gate: [attention, none]
+      model.dog_scales: [1, 3, 5]
+
+  # The DoG sigmas are trained at 0.1x the base LR. That choice was inherited,
+  # never tested, and it directly controls whether C3 can show an effect.
+  - kind: grid
+    params: {optim.lr_dog_frac: [0.0, 0.1, 1.0]}

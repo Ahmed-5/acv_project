@@ -1,0 +1,51 @@
+name: losses_powerset_indoor
+group: loss_indoor
+description: >
+  A1 -- Complete loss power set, indoor. Every one of the 124 non-empty subsets
+  of the seven loss terms that contains at least one ground-truth term, trained
+  on NYU Depth V2 under an identical step budget and evaluated on the
+  scene-disjoint NYU dev split plus the zero-shot DIODE-indoor set. This is the
+  screening tier: it ranks subsets, it does not certify differences. The top
+  and bottom subsets are re-run with three seeds by
+  losses_confirm_indoor.yaml.
+
+  The three subsets with no GT term at all ({consistency}, {edge},
+  {consistency,edge}) are excluded here and run separately by
+  losses_degenerate.yaml, which exists to document that they collapse rather
+  than to compare them.
+
+seeds: [0]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+    augment: true
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    lr_dog_frac: 0.1
+    weight_decay: 1.0e-5
+    ema_decay: 0.999
+    ema_warmup: 400
+    amp_dtype: bf16
+  eval:
+    alignment: median
+    boundary: true
+    primary: a1
+  model:
+    backbone: effb0ns
+    pretrained: true
+    dog_enabled: true
+
+generate:
+  - kind: loss_combinations
+    mode: powerset_supervised

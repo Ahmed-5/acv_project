@@ -1,0 +1,46 @@
+name: smoke
+group: smoke
+description: >
+  Minimal end-to-end check: four contrasting configurations, a few hundred
+  steps each. Verifies that data, model, loss, training and every metric path
+  work together before a real suite is launched. Not a scientific result.
+
+seeds: [0]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    eval_sets: [nyu]
+    img_size: [192, 256]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 800
+    val_limit: 48
+    eval_limit: 48
+  optim:
+    total_steps: 60
+    max_lr: 3.0e-4
+    ema_warmup: 20
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+
+generate:
+  - kind: explicit
+    variants:
+      - name: full_loss
+        overrides: {}
+        tags: {role: reference}
+      - name: si_only
+        overrides: {loss_terms: [si]}
+        tags: {role: minimal-supervision}
+      - name: si_grad
+        overrides: {loss_terms: [si, log_grad]}
+        tags: {role: edge-term}
+      - name: no_dog
+        overrides: {model.dog_enabled: false}
+        tags: {role: architecture-control}

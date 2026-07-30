@@ -1,0 +1,65 @@
+name: boundary_stack
+group: bstack
+description: >
+  F -- Do the boundary levers compose?
+
+  Two interventions dominate every boundary metric in this study, and neither
+  was part of the original design space:
+
+    head=direct           +0.0107 BF1 (p=0.001), and it also sharpens
+                          (EBW-excess -0.87) -- the adaptive-bin head cannot
+                          represent a step, because a softmax over bin centres
+                          returns a convex combination of them
+    final_upsample=       +0.0056 BF1 (p=0.001), but it does NOT sharpen
+      pixelshuffle        (EBW-excess unchanged) -- it relocates boundaries
+                          rather than steepening them
+
+  Because they act on different failure modes -- one on representable
+  sharpness, one on spatial localisation -- they should be additive. That is a
+  prediction, and this suite tests it as a full 2x2x2 factorial over head,
+  output path and the DoG gate, at two seeds.
+
+  The DoG factor is included because suite C found the gate significantly
+  *worsens* boundaries; if the head and upsampler already fix what the gate was
+  meant to fix, its cost should be unchanged, and if it interacts, the
+  interaction is worth knowing before recommending a configuration.
+
+  This is the suite whose answer determines the recommended architecture, so
+  it runs at 2 seeds and reports on the dev split like the rest of the
+  screening tier. The winner goes to the confirmation tier.
+
+seeds: [0, 1]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [240, 320]
+    batch_size: 16
+    num_workers: 6
+    train_limit: 24000
+    val_limit: 500
+    eval_limit: 250
+  optim:
+    total_steps: 1500
+    max_lr: 3.0e-4
+    ema_decay: 0.999
+    ema_warmup: 400
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+  # Plain SI: suite A1 showed it gives the tightest, most reproducible
+  # boundary behaviour, so it isolates the architecture factors here.
+  loss_terms: [si]
+
+generate:
+  - kind: grid
+    params:
+      model.head: [adabins, direct]
+      model.final_upsample: [bilinear, pixelshuffle]
+      model.dog_enabled: [true, false]
