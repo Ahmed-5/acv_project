@@ -42,6 +42,9 @@ SUITES=(
   output_resolution           # E    24  is the x2 upsample the real cause of bleeding?
   dog_design                  # C    45  the paper's own contribution
   boundary_stack              # F    16  do the two boundary levers compose?
+  dog_repair                  # G    18  can the DoG mechanism be repaired?
+  multiarch_power             # I    90  3 encoders x 5 seeds: the powered replication
+  multiarch_full              # J    54  same design at 50 epochs: budget-invariance
   backbones                   # B    36  does DoG survive a change of encoder?
   domain                      # D    12  indoor vs outdoor transfer
   losses_degenerate           # A3    4  the no-GT subsets, documented
@@ -53,7 +56,7 @@ SUITES=(
 if [[ ${#ONLY[@]} -gt 0 ]]; then SUITES=("${ONLY[@]}"); fi
 
 # Datasets each suite needs; a suite is skipped if any is absent.
-needs_nyu="losses_powerset_indoor output_resolution dog_design boundary_stack backbones losses_degenerate losses_weight_control loss_ratio domain"
+needs_nyu="losses_powerset_indoor output_resolution dog_design boundary_stack dog_repair multiarch_power multiarch_full gt_sharpness backbones losses_degenerate losses_weight_control loss_ratio domain"
 needs_vkitti="losses_powerset_outdoor domain"
 
 have() { [[ -d "${ACV_DATA:-datasets}/$1" ]] && [[ -n "$(ls -A "${ACV_DATA:-datasets}/$1" 2>/dev/null)" ]]; }

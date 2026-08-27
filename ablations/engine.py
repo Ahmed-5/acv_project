@@ -56,7 +56,10 @@ class DataConfig:
     img_size: Tuple[int, int] = (320, 416)
     batch_size: int = 16
     num_workers: int = 8
-    train_limit: Optional[int] = 8000     # images per epoch-equivalent; None = all
+    # None = use the entire training split, which is what published results do.
+    # A number subsamples deterministically and exists only for smoke tests;
+    # any suite that sets it is not comparable with the literature.
+    train_limit: Optional[int] = None
     val_limit: Optional[int] = None
     eval_limit: Optional[int] = 400       # cap per zero-shot eval set
     augment: bool = True
@@ -101,6 +104,12 @@ class RunConfig:
     optim: OptimConfig = field(default_factory=OptimConfig)
     eval: EvalConfig = field(default_factory=EvalConfig)
     tags: Dict[str, Any] = field(default_factory=dict)
+    # Path to a checkpoint whose weights initialise this run. Used to express
+    # the shipped two-stage FixRes recipe -- train at 320x416, then fine-tune
+    # the same weights at 480x640 -- as two suites rather than one bespoke
+    # script. Optimiser and schedule always start fresh, which is what a
+    # resolution change requires.
+    init_from: Optional[str] = None
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -279,6 +288,21 @@ def run_experiment(cfg: RunConfig,
         if cfg.optim.channels_last:
             model = model.to(memory_format=torch.channels_last)
         record.update(model.param_counts())
+
+        if cfg.init_from:
+            src = Path(cfg.init_from)
+            if src.is_dir():          # a run dir: take its checkpoint
+                src = src / "checkpoint.pth"
+            if not src.exists():
+                raise FileNotFoundError(f"init_from checkpoint not found: {src}")
+            ck = torch.load(src, map_location="cpu", weights_only=False)
+            sd = ck.get("ema") or ck["model"]
+            missing, unexpected = model.load_state_dict(sd, strict=False)
+            record["init_from"] = str(src)
+            record["init_missing_keys"] = len(missing)
+            record["init_unexpected_keys"] = len(unexpected)
+            log_fn(f"    [{cfg.run_id}] initialised from {src.name} "
+                   f"({len(missing)} missing, {len(unexpected)} unexpected keys)")
 
         criterion = CompositeDepthLoss(
             active=cfg.loss_terms, weights=cfg.loss_weights,

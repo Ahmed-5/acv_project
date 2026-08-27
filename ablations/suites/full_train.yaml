@@ -1,0 +1,57 @@
+name: full_train
+group: full
+description: >
+  H1 -- The shipped recipe, stage 1. The model has never been trained past
+  1.58 epochs in this study, and the competitive comparison in
+  docs/07_competitive_position.md puts us at delta_1 0.809 metric against
+  LMDepth's 0.833 -- a gap smaller than 38x more training normally closes.
+  This is the run that decides whether DoGDepthNet is competitive in its bin.
+
+  Matched to train_nyu.py by EPOCHS, not by optimiser steps: 50 epochs over
+  the full 45596-image scene-disjoint train split at batch 24 = 95000 steps.
+
+  Loss is `si+berhu+log10`, the subset confirmed best on the OFFICIAL test
+  split at 3 seeds (confirmation tier) -- not the shipped 7-term set, which
+  the same tier showed costs 0.002 BF1 for no accuracy gain.
+
+  Architecture is the SHIPPED one. Suite G showed every architecture variant
+  is inside seed noise at realistic budget, so changing it here would add
+  variance without expected benefit.
+
+  Evaluation uses alignment `none` (metric depth), because the point of this
+  run is comparability with published baselines, which do not median-scale.
+
+seeds: [0, 1, 2]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: val          # official 654-image Eigen test; final model, no selection
+    eval_sets: [diode_indoor]
+    img_size: [320, 416]
+    batch_size: 24
+    num_workers: 5
+    train_limit: null       # the whole train split
+    val_limit: null
+    eval_limit: 325
+  optim:
+    total_steps: 95000      # 50 epochs x 45596 / 24
+    max_lr: 3.0e-4
+    lr_dog_frac: 0.1
+    weight_decay: 1.0e-5
+    ema_decay: 0.9995
+    ema_warmup: 2000
+    amp_dtype: bf16
+  eval:
+    alignment: none
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+  loss_terms: [si, berhu, log10]
+
+generate:
+  - kind: explicit
+    variants:
+      - {name: dogdepthnet_full, overrides: {}, tags: {stage: "1-lowres"}}

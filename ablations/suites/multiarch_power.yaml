@@ -1,0 +1,223 @@
+name: multiarch_power
+group: mapow
+description: "I -- The adequately-powered, multi-architecture replication.\nThis suite exists to close\
+  \ the three gaps a reviewer is most likely to reject on, which are really one experiment:\n\n  (1) every\
+  \ claim in the study rests on a single architecture;\n  (2) the study's central methodological claim\
+  \ is about statistical power,\n      yet the suites making it ran 1-2 seeds -- variance_components()\
+  \ shows\n      their minimum detectable effect was 3-7x the spread they were trying\n      to resolve;\n\
+  \  (3) \"edge-preserving loss terms hurt edges\" is a claim about losses, but\n      was only ever measured\
+  \ on DoGDepthNet.\n\nDesign: 3 encoders x 6 arms x 5 seeds = 90 runs at the 6000-step budget, which\
+  \ the confirmation tier showed is the point where screening-tier conclusions start to hold rather than\
+  \ invert.\nEncoders span three families and 3x the parameter range:\n  mnv3l    3.3 M  convnet-mobile\n\
+  \  effb0ns  3.85 M convnet-efficient   (the study's reference)\n  r18      11.7 M convnet-residual\n\
+  \nThe four contrasts each arm pair supports:\n  B - A   adding log_grad           -> does the gradient\
+  \ loss hurt edges?\n  D - C   full 7-term vs best-3     -> does the smoothness family hurt?\n  E - C\
+  \   DoG bank removed          -> architecture: does DoG earn its place?\n  F - C   bin head -> direct\
+  \ head   -> architecture: is the head the problem?\n\nTwo of these are loss claims that replicated at\
+  \ 4x budget, and two are architecture claims that did NOT. If that pattern holds across three encoders\
+  \ with 5 seeds, the paper's central argument is established on the only basis that survives review.\
+  \ If the architecture contrasts become significant once properly powered, several retractions get un-retracted\
+  \ -- which is equally publishable and must be reported either way.\nAnalysed with seed_level_test()\
+  \ and variance_components(), not the image-paired bootstrap, because the sampling unit here is the training\
+  \ run.\n"
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: []
+    img_size:
+    - 320
+    - 416
+    batch_size: 12
+    num_workers: 4
+    train_limit: null
+    val_limit: 500
+  optim:
+    total_steps: 6000
+    max_lr: 0.0003
+    ema_decay: 0.9995
+    ema_warmup: 1000
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    pretrained: true
+generate:
+- kind: explicit
+  variants:
+  - name: mnv3l__A_si
+    overrides:
+      loss_terms: &id001
+      - si
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: A_si
+      role: baseline
+  - name: mnv3l__B_si_grad
+    overrides:
+      loss_terms: &id002
+      - si
+      - log_grad
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: mnv3l__C_best3
+    overrides:
+      loss_terms: &id003
+      - si
+      - berhu
+      - log10
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: C_best3
+      role: reference
+  - name: mnv3l__D_full7
+    overrides:
+      loss_terms: &id004
+      - si
+      - berhu
+      - log10
+      - log_grad
+      - vnl
+      - consistency
+      - edge
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: D_full7
+      role: 'loss: full set'
+  - name: mnv3l__E_nodog
+    overrides:
+      loss_terms: &id005
+      - si
+      - berhu
+      - log10
+      model.dog_enabled: false
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: mnv3l__F_direct
+    overrides:
+      loss_terms: &id006
+      - si
+      - berhu
+      - log10
+      model.head: direct
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: F_direct
+      role: 'arch: direct head'
+  - name: effb0ns__A_si
+    overrides:
+      loss_terms: *id001
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: A_si
+      role: baseline
+  - name: effb0ns__B_si_grad
+    overrides:
+      loss_terms: *id002
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: effb0ns__C_best3
+    overrides:
+      loss_terms: *id003
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: C_best3
+      role: reference
+  - name: effb0ns__D_full7
+    overrides:
+      loss_terms: *id004
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: D_full7
+      role: 'loss: full set'
+  - name: effb0ns__E_nodog
+    overrides:
+      loss_terms: *id005
+      model.dog_enabled: false
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: effb0ns__F_direct
+    overrides:
+      loss_terms: *id006
+      model.head: direct
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: F_direct
+      role: 'arch: direct head'
+  - name: r18__A_si
+    overrides:
+      loss_terms: *id001
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: A_si
+      role: baseline
+  - name: r18__B_si_grad
+    overrides:
+      loss_terms: *id002
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: r18__C_best3
+    overrides:
+      loss_terms: *id003
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: C_best3
+      role: reference
+  - name: r18__D_full7
+    overrides:
+      loss_terms: *id004
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: D_full7
+      role: 'loss: full set'
+  - name: r18__E_nodog
+    overrides:
+      loss_terms: *id005
+      model.dog_enabled: false
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: r18__F_direct
+    overrides:
+      loss_terms: *id006
+      model.head: direct
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: F_direct
+      role: 'arch: direct head'

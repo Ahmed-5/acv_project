@@ -1,0 +1,106 @@
+name: dog_repair
+group: repair
+description: >
+  G -- Can the DoG mechanism be repaired rather than removed?
+
+  Suite C localised the problem precisely: the DoG *bank* is fine (scale count,
+  kernel size and sigma init all changed nothing) but the *injection* hurts --
+  `dog_gate=none` significantly beat `dog_gate=attention` on every boundary
+  metric, and `no_dog` beat it too. Two mechanistic explanations follow, and
+  this suite tests both.
+
+    (a) A sigmoid gate can only attenuate. `feat * sigmoid(.)` has a
+        multiplier in (0,1), so it can remove information from a skip
+        connection but never add or amplify it -- while what a boundary needs
+        is high-frequency detail injected. FiLM (Perez et al., AAAI 2018)
+        predicts a per-pixel scale AND shift, so it can do either. Residual
+        parameterisation (1 + gamma) starts it at the identity.
+
+    (b) A DoG on RGB responds to albedo. A poster on a flat wall gives a
+        strong band-pass response and no depth step, so the gate modulates
+        decoder features at texture edges. Applying the bank to the finest
+        encoder feature map instead should make its response track geometry.
+
+  Run at the CONFIRMATION budget (6000 steps, 320x416, 2 seeds), not the
+  screening budget, because the screening tier was shown to invert at least
+  one conclusion (A1 section 4). Evaluated on the scene-disjoint dev split so
+  the official test set stays clean for a final confirmation of the winner.
+
+  ORDERING NOTE: every arm uses `head: direct`. Suite C found the adaptive-bin
+  head is the dominant cause of edge bleeding -- a softmax over bin centres
+  returns a convex combination and cannot represent a step. With the bin head
+  in place any DoG improvement would be measured through that ceiling and
+  would read as no effect. The two `head: adabins` arms are kept as the
+  reference that shows the ceiling is real at this budget.
+
+seeds: [0, 1]
+
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: [diode_indoor]
+    img_size: [320, 416]
+    batch_size: 12
+    num_workers: 4
+    train_limit: null
+    val_limit: 500
+    eval_limit: 200
+  optim:
+    total_steps: 6000
+    max_lr: 3.0e-4
+    ema_decay: 0.9995
+    ema_warmup: 1000
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+    final_upsample: bilinear
+  loss_terms: [si, berhu, log10]      # best confirmed subset (confirmation tier)
+
+generate:
+  - kind: explicit
+    variants:
+      # -- references, to place everything on the confirmed scale -------------
+      - name: ref_adabins_gate
+        overrides: {model.head: adabins, model.dog_gate: attention}
+        tags: {role: shipped-reference, head: adabins, gate: attention, dog_in: rgb}
+      - name: ref_adabins_nodog
+        overrides: {model.head: adabins, model.dog_enabled: false}
+        tags: {role: reference, head: adabins, gate: none, dog_in: none}
+
+      # -- the head fix alone, confirmed at 6k --------------------------------
+      - name: direct_gate
+        overrides: {model.head: direct, model.dog_gate: attention}
+        tags: {role: head-fix, head: direct, gate: attention, dog_in: rgb}
+      - name: direct_nodog
+        overrides: {model.head: direct, model.dog_enabled: false}
+        tags: {role: head-fix-nodog, head: direct, gate: none, dog_in: none}
+      - name: direct_gate_none
+        overrides: {model.head: direct, model.dog_gate: none}
+        tags: {role: bank-no-injection, head: direct, gate: none, dog_in: rgb}
+
+      # -- fix (a): affine modulation instead of a suppress-only gate ---------
+      - name: direct_film_rgb
+        overrides: {model.head: direct, model.dog_gate: film, model.dog_input: rgb}
+        tags: {role: fix-film, head: direct, gate: film, dog_in: rgb}
+
+      # -- fix (b): band-pass on encoder features instead of on albedo -------
+      - name: direct_gate_feat
+        overrides: {model.head: direct, model.dog_gate: attention, model.dog_input: feat}
+        tags: {role: fix-feat, head: direct, gate: attention, dog_in: feat}
+
+      # -- both fixes together ------------------------------------------------
+      - name: direct_film_feat
+        overrides: {model.head: direct, model.dog_gate: film, model.dog_input: feat}
+        tags: {role: fix-both, head: direct, gate: film, dog_in: feat}
+
+      # -- does the head fix compose with the learned upsampler at 6k? --------
+      # (screening said no; that is worth re-checking at the real budget)
+      - name: direct_film_feat_pixelshuffle
+        overrides: {model.head: direct, model.dog_gate: film, model.dog_input: feat,
+                    model.final_upsample: pixelshuffle}
+        tags: {role: fix-both-ps, head: direct, gate: film, dog_in: feat}

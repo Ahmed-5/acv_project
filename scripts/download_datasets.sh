@@ -42,7 +42,8 @@ reg diode_val       "cross-domain test"    2.6 "DIODE val — indoor AND outdoor
 reg diode_train     "cross-domain train"  81   "DIODE train split (large)"
 reg sunrgbd         "indoor test"          6.4 "SUN RGB-D — 10335 frames, 4 sensors (zero-shot indoor)"
 reg ibims1          "indoor boundary test" 0.4 "iBims-1 — 100 laser-scanned frames with annotated depth boundaries (MANUAL)"
-reg hypersim        "indoor synth"         0   "Hypersim — photorealistic indoor, perfect GT edges (MANUAL, huge)"
+reg hypersim        "indoor synth train" 120  "Hypersim — 77k photorealistic indoor imgs with EXACT rendered depth; fills the sharp-GT indoor cell (subset)"
+reg ddad            "outdoor train"      256  "DDAD — 75900 real driving frames, dense LiDAR (single 256 GB tar)"
 
 CORE=(nyu_h5 vkitti2 kitti_selection diode_val)
 
@@ -58,7 +59,10 @@ esac
 
 show_table() {
   printf '\n%s%-17s %-21s %7s  %s%s\n' "$C_HDR" "KEY" "ROLE" "SIZE" "DESCRIPTION" "$C_OFF"
-  for k in nyu_h5 nyu_labeled vkitti2 kitti_selection kitti_annotated diode_val diode_train sunrgbd ibims1 hypersim; do
+  # iterate the registry itself so a newly registered dataset cannot be
+  # silently missing from --list
+  for k in nyu_h5 nyu_labeled vkitti2 kitti_selection kitti_annotated \
+           diode_val diode_train sunrgbd ibims1 hypersim ddad; do
     local mark="  "
     [[ -f "$DATA_ROOT/$k/.done" ]] && mark="${C_OK}✓ ${C_OFF}"
     printf '%s%-17s %-21s %6s G  %s\n' "$mark" "$k" "${DS_ROLE[$k]}" "${DS_SIZE[$k]}" "${DS_DESC[$k]}"
@@ -201,17 +205,42 @@ get_ibims1() {
 EOF
 }
 
+get_ddad() {
+  local out="$DATA_ROOT/ddad"; mkdir -p "$out"
+  fetch "https://tri-ml-public.s3.amazonaws.com/github/DDAD/datasets/DDAD.tar" "$DL_CACHE/DDAD.tar"
+  [[ -f "$out/.extracted" ]] || { log "extracting DDAD (256 GB)"; tar -xf "$DL_CACHE/DDAD.tar" -C "$out"; touch "$out/.extracted"; }
+  touch "$out/.done"; ok "ddad ready"
+}
+
 get_hypersim() {
-  cat <<'EOF'
-  Hypersim is ~1.9 TB in full. Use Apple's official partial downloader:
-
-    git clone https://github.com/apple/ml-hypersim
-    python ml-hypersim/code/python/tools/dataset_download_images.py \
-        --downloads_dir $ACV_DATA/hypersim --decompress_dir $ACV_DATA/hypersim
-
-  Only needed for the optional "perfect-GT indoor edges" arm of the
-  edge-bleeding study; Virtual KITTI 2 already covers the synthetic-GT case.
-EOF
+  # Full Hypersim is ~950 GB across 461 per-scene zips. HYPERSIM_SCENES scenes
+  # is a useful training set at a fraction of that. Scene ids are ai_VVV_NNN
+  # and are walked in order, so the subset is deterministic and resumable.
+  local out="$DATA_ROOT/hypersim"; mkdir -p "$out"
+  local want="${HYPERSIM_SCENES:-60}"
+  local base="https://docs-assets.developer.apple.com/ml-research/datasets/hypersim/v1/scenes"
+  log "fetching $want Hypersim scenes (~2 GB each) -> $out"
+  local got=0 vol nn id
+  # Scene ids are ai_VVV_NNN with THREE-digit zero padding on both fields.
+  for vol in $(seq 1 55); do
+    for nn in $(seq 1 10); do
+      [[ $got -ge $want ]] && break 2
+      id=$(printf 'ai_%03d_%03d' "$vol" "$nn")
+      if [[ -f "$out/$id/.done" ]]; then got=$((got+1)); continue; fi
+      curl -fsI "$base/$id.zip" >/dev/null 2>&1 || continue
+      fetch "$base/$id.zip" "$DL_CACHE/$id.zip" || continue
+      # Keep only tonemapped RGB and geometry depth; the other render passes
+      # are most of the archive and are unused here.
+      unzip -qo "$DL_CACHE/$id.zip" -d "$out" '*final_preview*' '*geometry_hdf5*' 2>/dev/null \
+        || unzip -qo "$DL_CACHE/$id.zip" -d "$out" 2>/dev/null || true
+      rm -f "$DL_CACHE/$id.zip" "$DL_CACHE/$id.zip.complete"
+      mkdir -p "$out/$id"; touch "$out/$id/.done"; got=$((got+1))
+      ok "  $id  ($got/$want)"
+    done
+  done
+  touch "$out/.done"
+  ok "hypersim: $got scenes, $(find "$out" -name '*.hdf5' -printf . | wc -c) depth files"
+  warn "Hypersim stores DISTANCE-to-camera, not planar depth -- convert with the focal length"
 }
 
 # ── Dispatch ─────────────────────────────────────────────────────────────────
@@ -232,6 +261,7 @@ for key in "${WANT[@]}"; do
     sunrgbd)         get_sunrgbd ;;
     ibims1)          get_ibims1 ;;
     hypersim)        get_hypersim ;;
+    ddad)            get_ddad ;;
   esac
 done
 

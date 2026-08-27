@@ -1,0 +1,60 @@
+name: full_train_fixres
+group: fullft
+description: 'H2 -- stage 2 of the shipped recipe: 10 epochs at 480x640 initialised from each stage-1
+  seed. Optimiser and schedule restart, LR is 10x lower, which is the FixRes convention.'
+seeds:
+- 0
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: val
+    eval_sets:
+    - diode_indoor
+    img_size:
+    - 480
+    - 640
+    batch_size: 10
+    num_workers: 5
+    train_limit: null
+    val_limit: null
+    eval_limit: 325
+  optim:
+    total_steps: 45596
+    max_lr: 3.0e-05
+    ema_decay: 0.9995
+    ema_warmup: 1000
+  eval:
+    alignment: none
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+  loss_terms:
+  - si
+  - berhu
+  - log10
+generate:
+- kind: explicit
+  variants:
+  - name: fixres_seed0
+    overrides:
+      init_from: /mnt/volume_g299e20/acv/runs/full_train/full/dogdepthnet_full__seed0/checkpoint.pth
+      seed: 0
+    tags:
+      stage: 2-fixres
+      from_seed: 0
+  - name: fixres_seed1
+    overrides:
+      init_from: /mnt/volume_g299e20/acv/runs/full_train/full/dogdepthnet_full__seed1/checkpoint.pth
+      seed: 1
+    tags:
+      stage: 2-fixres
+      from_seed: 1
+  - name: fixres_seed2
+    overrides:
+      init_from: /mnt/volume_g299e20/acv/runs/full_train/full/dogdepthnet_full__seed2/checkpoint.pth
+      seed: 2
+    tags:
+      stage: 2-fixres
+      from_seed: 2

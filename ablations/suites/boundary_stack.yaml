@@ -39,7 +39,7 @@ base:
     img_size: [240, 320]
     batch_size: 16
     num_workers: 6
-    train_limit: 24000
+    train_limit: null
     val_limit: 500
     eval_limit: 250
   optim:

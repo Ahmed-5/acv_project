@@ -179,6 +179,90 @@ def wilcoxon(a: np.ndarray, b: np.ndarray) -> float:
         return float("nan")
 
 
+def seed_level_test(rows: Sequence[dict], arm_a: str, arm_b: str,
+                    metric: str = "bf1", n_boot: int = 20000,
+                    seed: int = 0) -> Dict[str, float]:
+    """Compare two arms with the SEED as the unit of analysis.
+
+    ``paired_bootstrap`` resamples *images*, which is correct when comparing
+    two fixed trained models on a common test set. It is the wrong test for an
+    *architecture* claim: there the quantity of interest is "what happens if I
+    train this architecture again", so the sampling unit is the training run,
+    not the image. Using the image test for architecture claims produces
+    p-values that are far too small -- suite G showed seed-to-seed spread
+    exceeding the entire between-architecture spread while the image test
+    still reported p = 0.001.
+
+    Runs are paired by seed where both arms share seeds (the usual case, since
+    the runner uses the same seed list for every arm), otherwise unpaired.
+    With the typical 2-3 seeds this will rarely be significant -- which is the
+    honest answer, not a defect of the test.
+    """
+    by = defaultdict(dict)
+    for r in rows:
+        if r.get("status") == "ok" and r.get("name") in (arm_a, arm_b):
+            v = r.get(metric, np.nan)
+            if np.isfinite(v):
+                by[r["name"]][r.get("seed")] = float(v)
+    a, b = by.get(arm_a, {}), by.get(arm_b, {})
+    shared = sorted(set(a) & set(b))
+    if len(shared) >= 2:
+        d = np.array([a[s] - b[s] for s in shared])
+        paired = True
+    else:
+        if not a or not b:
+            return {"diff": float("nan"), "p": float("nan"), "n_seeds": 0,
+                    "paired": False}
+        d = np.array([x - y for x in a.values() for y in b.values()])
+        paired = False
+    obs = float(d.mean())
+    sd = float(d.std(ddof=1)) if d.size > 1 else float("nan")
+    # A bootstrap over two values is degenerate: every resample is one of
+    # {d0,d0}, {d0,d1}, {d1,d1}, so if both differences share a sign the
+    # p-value collapses to 0 regardless of effect size. Refuse to report one.
+    if d.size < 3:
+        return {"diff": obs, "sd": sd, "ci_lo": float("nan"), "ci_hi": float("nan"),
+                "p": float("nan"), "n_seeds": int(d.size), "paired": paired,
+                "note": "need >=3 seeds for a seed-level p-value"}
+    rng = np.random.default_rng(seed)
+    boot = d[rng.integers(0, d.size, size=(n_boot, d.size))].mean(axis=1)
+    p = float((np.abs(boot - obs) >= abs(obs)).mean())
+    return {"diff": obs, "sd": sd,
+            "ci_lo": float(np.percentile(boot, 2.5)),
+            "ci_hi": float(np.percentile(boot, 97.5)),
+            "p": max(p, 1.0 / n_boot), "n_seeds": int(d.size), "paired": paired}
+
+
+def variance_components(rows: Sequence[dict], metric: str = "bf1") -> Dict[str, float]:
+    """Split observed variance into between-arm and within-arm (seed) parts.
+
+    If the within-arm component is comparable to or larger than the
+    between-arm component, the suite cannot separate its arms no matter what
+    test is applied, and the only fix is more seeds. Reported alongside the
+    minimum effect the design *could* have detected.
+    """
+    by = defaultdict(list)
+    for r in rows:
+        if r.get("status") == "ok":
+            v = r.get(metric, np.nan)
+            if np.isfinite(v):
+                by[r["name"]].append(float(v))
+    multi = {k: v for k, v in by.items() if len(v) > 1}
+    if not by:
+        return {}
+    arm_means = np.array([np.mean(v) for v in by.values()])
+    between = float(arm_means.std(ddof=1)) if arm_means.size > 1 else float("nan")
+    within = (float(np.sqrt(np.mean([np.var(v, ddof=1) for v in multi.values()])))
+              if multi else float("nan"))
+    n = int(np.median([len(v) for v in multi.values()])) if multi else 1
+    # two-sided, 80% power, alpha .05 -> ~2.8 sigma_diff; sigma_diff = sd*sqrt(2/n)
+    mde = float(2.8 * within * np.sqrt(2.0 / n)) if multi and n else float("nan")
+    return {"metric": metric, "n_arms": len(by), "seeds_per_arm": n,
+            "sd_between_arms": between, "sd_within_arm_seeds": within,
+            "min_detectable_effect": mde,
+            "separable": bool(np.isfinite(between) and np.isfinite(mde) and between > mde)}
+
+
 def holm_bonferroni(pvals: Sequence[float]) -> List[float]:
     """Holm step-down adjusted p-values (NaNs pass through)."""
     idx = [i for i, p in enumerate(pvals) if np.isfinite(p)]

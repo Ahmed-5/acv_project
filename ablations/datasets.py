@@ -78,6 +78,9 @@ DATASET_SPECS: Dict[str, DatasetSpec] = {
                                 "FARO laser; same sensor as diode_outdoor"),
     "diode_outdoor": DatasetSpec("diode_outdoor", "outdoor", 0.6, 80.0, None, "dense", False,
                                  "FARO laser; same sensor as diode_indoor"),
+    "hypersim": DatasetSpec("hypersim", "indoor", 1e-3, 20.0, None, "synthetic", True,
+                            "photorealistic INDOOR with exact rendered depth; fills the "
+                            "sharp-GT indoor cell that NYU and vKITTI2 leave empty"),
 }
 
 
@@ -254,22 +257,47 @@ class VKITTI2(DepthDatasetBase):
     TRAIN_SCENES = ("Scene01", "Scene02", "Scene06")
     DEV_SCENES = ("Scene18",)
     VAL_SCENES = ("Scene20",)
-    VARIANTS = ("clone",)          # 'clone' = the un-manipulated weather/lighting
+
+    # The release ships ten variants of every scene and two cameras. Six
+    # variants (clone/fog/morning/overcast/rain/sunset) share identical
+    # geometry and differ only photometrically; the four rotation variants and
+    # the second camera give genuinely different viewpoints.
+    PHOTOMETRIC = ("clone", "fog", "morning", "overcast", "rain", "sunset")
+    GEOMETRIC = ("15-deg-left", "15-deg-right", "30-deg-left", "30-deg-right")
+    ALL_VARIANTS = PHOTOMETRIC + GEOMETRIC
+
+    # ``clone`` alone is 950 training frames against NYU's 45596 -- a 48x
+    # imbalance that silently turns a step-matched cross-domain comparison
+    # into a 25x epoch mismatch. Defaulting to the full variant set and both
+    # cameras gives 19000 frames, which brings the two domains within 1.3x.
+    # Pass variants=("clone",), cameras=("Camera_0",) to reproduce the
+    # original restricted split.
+    VARIANTS = ALL_VARIANTS
+    CAMERAS = ("Camera_0", "Camera_1")
 
     def __init__(self, split="train", root: Optional[Path] = None,
-                 variants: Sequence[str] = VARIANTS, **kw):
+                 variants: Optional[Sequence[str]] = None,
+                 cameras: Optional[Sequence[str]] = None, **kw):
         super().__init__(DATASET_SPECS["vkitti2"], **kw)
         root = Path(root or data_root() / "vkitti2")
         scenes = {"train": self.TRAIN_SCENES, "dev": self.DEV_SCENES,
                   "val": self.VAL_SCENES}[split]
+        variants = tuple(variants) if variants else self.VARIANTS
+        cameras = tuple(cameras) if cameras else self.CAMERAS
+        # Held-out splits stay on the un-manipulated single camera: a dev/test
+        # set should not be inflated by photometric copies of its own frames.
+        if split != "train":
+            variants, cameras = ("clone",), ("Camera_0",)
+        self.variants, self.cameras = variants, cameras
         for sc in scenes:
             for var in variants:
-                dd = root / sc / var / "frames" / "depth" / "Camera_0"
-                for dp in sorted(dd.glob("depth_*.png")):
-                    rp = (root / sc / var / "frames" / "rgb" / "Camera_0" /
-                          dp.name.replace("depth_", "rgb_").replace(".png", ".jpg"))
-                    if rp.exists():
-                        self.samples.append((str(rp), str(dp)))
+                for cam in cameras:
+                    dd = root / sc / var / "frames" / "depth" / cam
+                    for dp in sorted(dd.glob("depth_*.png")):
+                        rp = (root / sc / var / "frames" / "rgb" / cam /
+                              dp.name.replace("depth_", "rgb_").replace(".png", ".jpg"))
+                        if rp.exists():
+                            self.samples.append((str(rp), str(dp)))
         if not self.samples:
             raise FileNotFoundError(
                 f"no vKITTI2 frames under {root}. "
@@ -318,6 +346,77 @@ class KITTISelection(DepthDatasetBase):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Hypersim
+# ─────────────────────────────────────────────────────────────────────────────
+class Hypersim(DepthDatasetBase):
+    """Photorealistic indoor renders with exact depth.
+
+    This is the dataset that completes the 2x2 of {indoor, outdoor} x {soft GT,
+    sharp GT}. NYU is soft+indoor and vKITTI2 is sharp+outdoor, so any
+    comparison between them confounds ground-truth sharpness with domain.
+    Hypersim is sharp+indoor and separates the two.
+
+    **Distance vs. depth.** Hypersim's ``depth_meters`` channel stores the
+    Euclidean distance from the camera *centre* to the surface, not the planar
+    z-depth every other dataset (and every metric here) assumes. Using it raw
+    inflates depth toward the image corners by up to ~15% at this field of
+    view. The conversion is
+
+        z = distance / sqrt(((u - cx)/f)^2 + ((v - cy)/f)^2 + 1)
+
+    with the focal length the renderer used, 886.81 px at 1024x768.
+    """
+    FOCAL_1024x768 = 886.81
+    # Scene-disjoint splits, assigned by sorted scene order so they are stable.
+    DEV_EVERY = 12          # every 12th scene -> dev
+    VAL_EVERY = 13          # every 13th (offset) -> test
+
+    def __init__(self, split="train", root: Optional[Path] = None, **kw):
+        super().__init__(DATASET_SPECS["hypersim"], **kw)
+        root = Path(root or data_root() / "hypersim")
+        scenes = sorted(d.name for d in root.glob("ai_*") if d.is_dir())
+        if not scenes:
+            raise FileNotFoundError(
+                f"no Hypersim scenes under {root}. "
+                f"Run: bash scripts/download_datasets.sh hypersim")
+        dev = set(scenes[::self.DEV_EVERY])
+        val = set(scenes[6::self.VAL_EVERY]) - dev
+        keep = {"train": [s for s in scenes if s not in dev and s not in val],
+                "dev": sorted(dev), "val": sorted(val)}[split]
+        self.scenes = keep
+        for sc in keep:
+            for cam in sorted((root / sc / "images").glob("scene_cam_*_geometry_hdf5")):
+                rgb_dir = Path(str(cam).replace("_geometry_hdf5", "_final_preview"))
+                if not rgb_dir.is_dir():
+                    continue
+                for dp in sorted(cam.glob("frame.*.depth_meters.hdf5")):
+                    frame = dp.name.split(".")[1]
+                    rp = rgb_dir / f"frame.{frame}.tonemap.jpg"
+                    if rp.exists():
+                        self.samples.append((str(rp), str(dp)))
+        self._finalise()
+
+    def _planar(self, dist: np.ndarray) -> np.ndarray:
+        h, w = dist.shape
+        f = self.FOCAL_1024x768 * (w / 1024.0)      # focal scales with width
+        u = np.arange(w, dtype=np.float32) - (w - 1) / 2.0
+        v = np.arange(h, dtype=np.float32) - (h - 1) / 2.0
+        uu, vv = np.meshgrid(u, v)
+        return dist / np.sqrt((uu / f) ** 2 + (vv / f) ** 2 + 1.0)
+
+    def __getitem__(self, i):
+        import cv2, h5py
+        rp, dp = self.samples[i]
+        rgb = cv2.cvtColor(cv2.imread(rp, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        with h5py.File(dp, "r") as f:
+            dist = np.asarray(f["dataset"], dtype=np.float32)
+        depth = self._planar(dist)
+        mask = np.isfinite(depth) & (depth > 0)
+        depth = np.nan_to_num(depth, nan=0.0, posinf=0.0, neginf=0.0)
+        return self._pack(rgb, depth, mask, os.path.basename(rp))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # DIODE
 # ─────────────────────────────────────────────────────────────────────────────
 class DIODE(DepthDatasetBase):
@@ -359,6 +458,8 @@ def build_dataset(key: str, split: str = "train", **kw) -> DepthDatasetBase:
         return VKITTI2(split=split, **kw)
     if key == "kitti_sel":
         return KITTISelection(split=split, **kw)
+    if key == "hypersim":
+        return Hypersim(split=split, **kw)
     if key == "diode_indoor":
         return DIODE("indoors", **kw)
     if key == "diode_outdoor":

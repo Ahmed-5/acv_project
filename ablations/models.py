@@ -51,7 +51,15 @@ class ModelConfig:
     dog_kernel_size: int = 9
     dog_learnable_sigma: bool = True
     dog_sigma_base: float = 0.5          # geometric ladder: base * 2^i / base * 2^(i+1)
-    dog_input: str = "rgb"               # rgb | gray
+    # rgb | gray  -- what the DoG bank is applied to.
+    # ``feat`` applies the bank to the finest ENCODER feature map instead of
+    # the image. A DoG on RGB responds to albedo: a poster on a flat wall
+    # produces a strong band-pass response and zero depth discontinuity, so
+    # the gate then modulates decoder features at texture edges, injecting
+    # the wrong prior exactly where iBims-1's planarity criteria penalise it.
+    # Encoder features are already partly semantic, so their band-pass
+    # response should track geometry rather than paint.
+    dog_input: str = "rgb"               # rgb | gray | feat
     dog_shared_kernel: bool = True       # one kernel per scale for all channels
     # injection
     dog_gate: str = "attention"          # attention | concat | add | none
@@ -116,12 +124,18 @@ class ConfigurableDoG(nn.Module):
     9x9 kernels, learnable log-sigmas, applied to the RGB input.
     """
 
-    def __init__(self, cfg: ModelConfig):
+    def __init__(self, cfg: ModelConfig, feat_ch: Optional[int] = None):
         super().__init__()
         pairs = cfg.sigma_pairs()
         self.num_scales = len(pairs)
         self.kernel_size = cfg.dog_kernel_size
+        self.mode = cfg.dog_input
         self.gray = cfg.dog_input == "gray"
+        # In ``feat`` mode a 1x1 conv projects encoder features down to three
+        # channels before the bank, so the DoG channel budget is identical to
+        # RGB mode and the only thing that changes is *what the bank sees*.
+        self.proj = (nn.Conv2d(feat_ch, 3, 1)
+                     if cfg.dog_input == "feat" and feat_ch else None)
         self.in_ch = 1 if self.gray else 3
 
         log_s1 = torch.tensor([np.log(a) for a, _ in pairs], dtype=torch.float32)
@@ -150,6 +164,8 @@ class ConfigurableDoG(nn.Module):
         return F.conv2d(x, kern, padding=k // 2, groups=c)
 
     def _prep(self, x):
+        if self.proj is not None:
+            x = self.proj(x)
         return x.mean(dim=1, keepdim=True) if self.gray else x
 
     def forward(self, x, return_split: bool = False):
@@ -196,12 +212,29 @@ class DSConvBlock(nn.Module):
 
 
 class DoGInjection(nn.Module):
-    """The four ways DoG features can modulate an encoder skip connection.
+    """How DoG features modulate an encoder skip connection.
 
     ``attention``  feat * sigmoid(conv([feat, dog]))      -- the shipped design
     ``concat``     [feat, conv(dog)]                      -- no gating, more channels
     ``add``        feat + conv(dog)                       -- no gating, same channels
     ``none``       feat                                   -- DoG never reaches the decoder
+    ``film``       feat * (1 + gamma(dog)) + beta(dog)    -- affine modulation
+
+    ``film`` exists because the ablation identified the *injection*, not the
+    DoG bank, as the thing that hurts: `dog_gate=none` significantly beat
+    `dog_gate=attention` on every boundary metric, while the bank's
+    hyperparameters (scale count, kernel size, sigma init) changed nothing.
+
+    The likely reason is that a sigmoid gate can only ever *attenuate* --
+    its multiplier lies in (0, 1), so the operation can remove information
+    from a skip connection but never add or amplify it. At a depth
+    discontinuity the useful thing to do is inject high-frequency detail,
+    which the gate cannot express. Feature-wise linear modulation (Perez et
+    al., FiLM, AAAI 2018; spatial variant in Park et al., SPADE, CVPR 2019)
+    predicts a per-pixel scale *and* shift, so it can amplify, attenuate or
+    add. Same order of parameters, strictly larger function class, and the
+    residual parameterisation (1 + gamma) starts it at the identity so an
+    untrained gate is a no-op rather than a half-strength mask.
     """
 
     def __init__(self, feat_ch: int, dog_ch: int, mode: str, proj_ch: int = 16):
@@ -209,6 +242,17 @@ class DoGInjection(nn.Module):
         self.mode = mode
         if mode == "attention":
             self.op = nn.Sequential(nn.Conv2d(feat_ch + dog_ch, feat_ch, 1), nn.Sigmoid())
+            self.out_ch = feat_ch
+        elif mode == "film":
+            # Two heads off a shared projection: scale and shift.
+            hidden = max(8, dog_ch * 2)
+            self.shared = nn.Sequential(
+                nn.Conv2d(feat_ch + dog_ch, hidden, 1), nn.ReLU6(inplace=True))
+            self.gamma = nn.Conv2d(hidden, feat_ch, 1)
+            self.beta = nn.Conv2d(hidden, feat_ch, 1)
+            # start at identity: gamma=0 -> (1+gamma)=1, beta=0
+            nn.init.zeros_(self.gamma.weight); nn.init.zeros_(self.gamma.bias)
+            nn.init.zeros_(self.beta.weight); nn.init.zeros_(self.beta.bias)
             self.out_ch = feat_ch
         elif mode == "concat":
             self.op = nn.Conv2d(dog_ch, proj_ch, 1)
@@ -228,6 +272,9 @@ class DoGInjection(nn.Module):
         d = F.interpolate(dog, size=feat.shape[-2:], mode="bilinear", align_corners=False)
         if self.mode == "attention":
             return feat * self.op(torch.cat([feat, d], 1))
+        if self.mode == "film":
+            h = self.shared(torch.cat([feat, d], 1))
+            return feat * (1.0 + self.gamma(h)) + self.beta(h)
         if self.mode == "concat":
             return torch.cat([feat, self.op(d)], 1)
         return feat + self.op(d)
@@ -321,7 +368,9 @@ class FlexibleDoGDepthNet(nn.Module):
         self.size_multiple = self.encoder.size_multiple
 
         if cfg.dog_enabled:
-            self.dog = ConfigurableDoG(cfg)
+            self.dog = ConfigurableDoG(
+                cfg, feat_ch=self.encoder.out_channels[0]
+                if cfg.dog_input == "feat" else None)
             fine_ch, coarse_ch = self.dog.split_channels()
             gate = cfg.dog_gate
         else:
@@ -399,12 +448,20 @@ class FlexibleDoGDepthNet(nn.Module):
         out_hw = x.shape[-2:]
         x, _pad = self._pad_to_multiple(x)
 
+        feats = self.encoder(x)
+        # ``feat`` mode needs the encoder to run first, so the bank is applied
+        # to feats[0] (the finest level) rather than to the image.
+        dog_src = feats[0] if (self.dog is not None
+                               and self.cfg.dog_input == "feat") else x
+
         if self.dog is not None:
-            dog_fine, dog_coarse = self.dog(x, return_split=True)
+            dog_fine, dog_coarse = self.dog(dog_src, return_split=True)
+            # Cache for boundary_map(): the training loop asks for the
+            # boundary separately, and in feat mode recomputing it would mean
+            # a second full encoder pass.
+            self._cached_boundary = (x.shape, self.dog.boundary_map(dog_src).detach())
         else:
             dog_fine = dog_coarse = None
-
-        feats = self.encoder(x)
         coarse_to_fine = list(reversed(feats))
         outs = [getattr(self, nm)(coarse_to_fine, dog_fine, dog_coarse)
                 for nm in self.branch_names]
@@ -439,6 +496,18 @@ class FlexibleDoGDepthNet(nn.Module):
         in whether the loss is computable.
         """
         if self.dog is not None:
+            if self.cfg.dog_input == "feat":
+                cached = getattr(self, "_cached_boundary", None)
+                xp, _ = self._pad_to_multiple(x)
+                if cached is not None and cached[0] == xp.shape:
+                    b = cached[1]
+                    return (b if b.shape[-2:] == x.shape[-2:] else
+                            F.interpolate(b, size=x.shape[-2:], mode="bilinear",
+                                          align_corners=False))
+                feats = self.encoder(xp)
+                b = self.dog.boundary_map(feats[0])
+                return F.interpolate(b, size=x.shape[-2:], mode="bilinear",
+                                     align_corners=False)
             return self.dog.boundary_map(x)
         g = x.mean(1, keepdim=True)
         gx = F.pad(g[..., :, 1:] - g[..., :, :-1], (0, 1, 0, 0))

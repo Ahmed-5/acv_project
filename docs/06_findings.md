@@ -244,6 +244,13 @@ Holm-corrected within each metric:
 
 ### 1. The adaptive-bin head is the single largest cause of edge bleeding
 
+> ⚠ **WITHDRAWN.** This did not replicate at 6000 steps: the effect falls from
+> +0.0107 BF1 to +0.0002 (p = 1.00). The representational argument — a softmax
+> over bin centres returns a convex combination and cannot express a step — is
+> still sound, but it evidently does not bind once the model is trained past
+> half an epoch. See suite G.
+
+
 Replacing the AdaBins-lite head with a plain sigmoid regression **nearly
 quadruples boundary F1** (0.0038 → 0.0145, Δ +0.0107, p = 0.001) at *identical*
 parameter count and with no significant accuracy cost. It is the largest
@@ -264,6 +271,12 @@ edge bleeding, produced by the head by construction rather than by any failure
 of training.
 
 ### 2. The DoG mechanism does not pay for itself on boundaries
+
+> ⚠ **WITHDRAWN — sign flip.** At 6000 steps removing the DoG bank
+> *significantly worsens* boundaries (−0.0020 BF1, p = 0.001), the opposite of
+> what is reported below. The recommendation to drop the DoG mechanism is
+> retracted. See suite G.
+
 
 The premise of the architecture is that a multi-scale band-pass prior helps
 place discontinuities. It does not, at this budget:
@@ -376,6 +389,21 @@ return, on any encoder tested.
 ---
 
 ## A2 — Loss power set, outdoor (124/124 runs, 0 failures)
+
+> ⚠ **Confounded by an outdoor training-set size error.** The vKITTI2 loader
+> was restricted to the `clone` variant and `Camera_0`, giving **950** training
+> frames where the release actually provides **19 000** for the same three
+> scenes (10 photometric/rotation variants x 2 cameras) and 42 520 overall.
+> At a matched 1500 steps that meant the outdoor arms ran **25.3 epochs**
+> against the indoor arms' **1.0** — so every cross-domain *magnitude*
+> comparison below is confounded with degree of convergence, and the
+> confirmation tier separately showed these effects grow with convergence.
+>
+> What survives: the *sign* agreement (the same terms hurt in both domains)
+> and the rank-transfer correlations, both of which are computed within a
+> domain. What does not: the claim in section 3 that the harm *amplifies*
+> outdoors. The loader is fixed (`ablations/datasets.py`, 19 000 frames) and
+> re-running A2 is the clean test.
 
 The same 124 subsets, same budget, same schedule, trained on Virtual KITTI 2
 instead of NYU. Because vKITTI2's ground truth is rendered, its discontinuities
@@ -556,6 +584,14 @@ all.
 
 ### 2. Soft ground truth teaches a model to bleed
 
+> ⚠ **SUBSTANTIALLY RETRACTED by suite H.** The 7.5x figure below is largely a
+> metric artefact. A controlled three-way experiment (H) plus a contour-density
+> check show the vKITTI2-trained model wins on BF1 mainly because it
+> **over-expands depth contrast** and emits contours almost everywhere, not
+> because it localises boundaries better. The real GT-sharpness effect,
+> measured with domain held fixed, is **1.44x, not 7.5x**. See suite H.
+
+
 Boundary F1 on the same matrix:
 
 | trained on | nyu | diode-indoor | vkitti2 | kitti-sel | diode-outdoor |
@@ -716,7 +752,18 @@ measured under every combination of the other two factors.
 
 ---
 
-## Recommended configuration, and the trade it involves
+## Recommended configuration — WITHDRAWN
+
+> ⚠ The table below was built from screening-tier runs. Suite G re-ran its key
+> arms at 6000 steps and found the head effect collapses to zero and the
+> DoG-removal effect reverses sign. **No architecture recommendation in this
+> document is supported at realistic budget.** The only changes with evidence
+> behind them are the loss subset (confirmation tier, 3 seeds, official test
+> split) and the encoder (suite B, effect 10x seed noise).
+>
+> Retained below for the record of what screening claimed.
+
+## Superseded: recommended configuration from screening
 
 There is no configuration that is best on both axes, so the recommendation is
 conditional and the trade should be stated rather than buried.
@@ -863,6 +910,145 @@ would mean running all 124 subsets at 6000 steps — about 20 h on this hardware
 **None of the architecture findings (B, C, E, F) have been confirmed at this
 budget.** Given that A1 §4 inverted, the head result in particular — currently
 2 seeds at 1500 steps — should be re-run before it is relied on.
+
+---
+
+## G — Can the DoG mechanism be repaired? (18/18 runs) — NO, and worse
+
+Two fixes derived from suite C's diagnosis, run at the **6000-step budget** on
+the dev split with the confirmed best loss (`si+berhu+log10`), 2 seeds:
+
+| arm | δ₁ | ± | BF1 | ± | DBE | EBW-exc | params |
+|---|---|---|---|---|---|---|---|
+| `ref_adabins_gate` *(shipped)* | 0.8763 | 0.0040 | 0.0112 | 0.0004 | 6.86 | 8.14 | 3.85 M |
+| `direct_gate` (head fix) | 0.8731 | 0.0051 | 0.0114 | 0.0038 | 6.24 | 8.21 | 3.85 M |
+| `direct_film_rgb` (**fix ①**) | 0.8725 | 0.0046 | **0.0117** | 0.0022 | 6.08 | **7.88** | 3.81 M |
+| `direct_film_feat` (**①+②**) | 0.8729 | 0.0019 | 0.0104 | 0.0002 | 7.28 | **7.80** | 3.81 M |
+| `direct_gate_feat` (**fix ②**) | 0.8659 | 0.0022 | 0.0104 | 0.0002 | 6.49 | 8.08 | 3.85 M |
+| `direct_nodog` | 0.8750 | 0.0014 | 0.0091 | 0.0021 | 6.17 | 8.17 | 3.78 M |
+| `direct_gate_none` | 0.8713 | 0.0005 | 0.0088 | 0.0020 | 6.12 | 8.16 | 3.78 M |
+| `direct_film_feat_pixelshuffle` | 0.8759 | 0.0019 | 0.0114 | 0.0021 | 6.39 | 7.87 | 3.84 M |
+
+Paired bootstrap vs. shipped, Holm-corrected:
+
+| arm | ΔBF1 | p | Δδ₁ | p | ΔEBW-exc | p |
+|---|---|---|---|---|---|---|
+| `direct_film_rgb` | +0.0006 | 0.43 | −0.0039 | 0.14 | **−0.26** | **0.011** |
+| `direct_gate` | +0.0002 | 1.00 | −0.0032 | 0.20 | +0.07 | 1.00 |
+| `direct_film_feat` | −0.0008 | 0.13 | −0.0034 | 0.20 | **−0.34** | **0.001** |
+| `direct_gate_feat` | −0.0008 | 0.13 | **−0.0105** | **0.001** | −0.06 | 1.00 |
+| `direct_nodog` | **−0.0020** | **0.001** | −0.0013 | 1.00 | +0.03 | 1.00 |
+| `direct_gate_none` | **−0.0024** | **0.001** | −0.0051 | 0.031 | +0.02 | 1.00 |
+
+### 1. Neither fix improves boundary F1
+
+FiLM gives +0.0006 (p = 0.43) — not significant. Band-pass on features gives
+−0.0008 and costs 0.0105 δ₁ (p = 0.001). The only surviving positive signal is
+that **FiLM significantly reduces edge-bleeding width** (−0.26 px, p = 0.011;
+−0.34 px combined with feature-space DoG, p = 0.001) without costing accuracy.
+That is a real but small effect on one metric of six.
+
+### 2. The head fix does not replicate at realistic budget
+
+This is the important one. At 1500 steps `head=direct` gave **+0.0107 BF1**
+(p = 0.001), the largest single effect in the whole study and the basis of the
+recommended configuration. At 6000 steps it gives **+0.0002** (p = 1.00).
+
+### 3. Two suite-C conclusions reverse sign
+
+| contrast | ΔBF1 @1.5k | ΔBF1 @6k | |
+|---|---|---|---|
+| head: adabins → direct | +0.0107 | +0.0002 | collapses |
+| remove DoG bank | +0.0011 | −0.0010 | **sign flip** |
+| gate: attention → none | +0.0015 | −0.0027 | **sign flip** |
+
+At screening budget, removing the DoG bank *improved* boundaries. At 6000 steps
+removing it **significantly worsens** them (−0.0020, p = 0.001). The
+recommendation in suite C — drop the DoG mechanism — is **withdrawn**. It was
+an artefact of measuring an under-trained model.
+
+### 4. The suite is underpowered, and so was every architecture suite
+
+| | BF1 |
+|---|---|
+| spread across all 9 architecture arms | 0.0030 |
+| median seed-to-seed gap *within* one arm | **0.0039** |
+| worst seed-to-seed gap | **0.0076** |
+
+**Seed noise exceeds the entire spread across architectures.** With 2 seeds
+this design cannot separate any of these arms, and the small p-values above
+are misleading: the image-paired bootstrap treats the *image* as the sampling
+unit, which is correct for comparing two fixed trained models but wrong for an
+*architecture* claim, where the seed is the unit. Suites B, C, E and F all ran
+1–2 seeds and are subject to the same criticism.
+
+Distinguishing architecture effects of this size needs **≥5 seeds** and a
+seed-level test, roughly 2.5× the compute spent so far.
+
+### What this leaves standing
+
+Only the effects that were an order of magnitude larger than seed noise:
+
+* **training data** — 7.5× BF1 from changing the training set (D §2);
+* **encoder** — δ₁ 0.60 → 0.89 across the zoo (B §1);
+* **loss subset** — confirmed at 6k on the official test split with 3 seeds
+  (CONFIRMATION TIER), where `si`-containing subsets separate cleanly from the
+  rest and the structure-preserving terms reliably hurt.
+
+Everything that was an *architecture micro-decision* — head type, gate type,
+DoG presence, upsampler — is inside the noise floor once the budget is
+realistic. **That is the study's most transferable methodological finding: at
+screening budget, architecture ablations do not merely exaggerate, they invert.**
+
+---
+
+## H — Does GT sharpness cause boundary quality? (9/9 runs) — PARTLY, and D §2 was inflated
+
+Three training sets, three seeds each, all evaluated on the **same** NYU dev
+set. This isolates GT sharpness from domain, which D §2 could not.
+
+| trained on | GT | domain | δ₁ | BF1 | EBW-exc | vs NYU-trained |
+|---|---|---|---|---|---|---|
+| NYU | soft | indoor | **0.8668** | 0.0156 | 8.07 | — |
+| Hypersim | sharp | indoor | 0.6965 | 0.0224 | 8.60 | **×1.44** |
+| vKITTI2 | sharp | outdoor | 0.4413 | **0.0740** | 6.28 | **×4.75** |
+
+### The 4.75× is mostly contrast inflation, not boundary quality
+
+BF1 counts neighbour pairs whose depth ratio exceeds a threshold, so a model
+that over-expands depth contrast triggers it more often regardless of whether
+the contours are in the right place. Measuring that directly on 120 NYU dev
+images:
+
+| trained on | predicted contour px | true contour px | ratio | pred p95/p5 | **GT p95/p5** |
+|---|---|---|---|---|---|
+| NYU | 2 708 | 192 441 | **0.01** | 2.59 | 2.93 |
+| Hypersim | 21 176 | 192 441 | **0.11** | **3.01** | 2.93 |
+| vKITTI2 | 242 932 | 192 441 | **1.26** | 4.12 | 2.93 |
+
+The vKITTI2 model emits **26 % more contours than the ground truth contains**
+and inflates dynamic range by 41 % — while its δ₁ collapses from 0.867 to
+0.441. It is not localising boundaries better; it is producing a badly scaled,
+over-contrasted depth map that trips the contour predicate constantly.
+
+**Hypersim is the clean comparison.** Same domain as NYU, GT dynamic range
+closest to the truth (3.01 vs 2.93, +3 %), and it still improves BF1 by 1.44×.
+So ground-truth sharpness *does* matter — the effect is real but roughly
+**five times smaller** than D §2 claimed, and D's number was inflated by
+comparing across a domain and depth-range change at the same time.
+
+### This also exposed a limitation of BF1 itself
+
+F1 does not punish over-prediction of contours hard enough: recall rises faster
+than precision falls, so "emit contours everywhere" is a viable strategy. The
+panel now reports **`contour_ratio`** (predicted contour pixels ÷ true contour
+pixels at t = 10 %) alongside BF1, so this failure mode is visible rather than
+rewarded. Values near 1.0 are faithful; ≫1 means the BF1 was bought with
+over-prediction; ≪1 means the model is too flat to have boundaries at all.
+
+By that diagnostic all three models are bad in different directions — NYU-trained
+is far too flat (0.01), vKITTI2-trained far too busy (1.26), Hypersim-trained
+closest but still under-predicting (0.11).
 
 ---
 

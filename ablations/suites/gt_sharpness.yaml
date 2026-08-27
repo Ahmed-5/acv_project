@@ -1,0 +1,68 @@
+name: gt_sharpness
+group: gtsharp
+description: >
+  H -- Does ground-truth sharpness cause boundary quality, or was suite D
+  measuring domain?
+
+  D concluded "soft ground truth teaches a model to bleed" from a comparison
+  of NYU (soft, indoor, real) against vKITTI2 (sharp, outdoor, rendered).
+  Those differ in THREE ways at once, so the conclusion was confounded:
+
+      | domain  | soft GT | sharp GT |
+      | indoor  | NYU     |  -- empty cell --
+      | outdoor | (KITTI: too sparse to measure) | vKITTI2
+
+  Hypersim fills the empty cell: photorealistic INDOOR renders with exact
+  depth. Measured ebw_gt is 2.26 px against NYU's 3.47 px, so it really is
+  the sharper-GT indoor source.
+
+  The decisive contrast is the three arms evaluated on the SAME NYU dev set:
+
+      NYU      -> NYU   soft GT,  same domain
+      Hypersim -> NYU   sharp GT, same domain (indoor), different dataset
+      vKITTI2  -> NYU   sharp GT, different domain
+
+  If Hypersim->NYU recovers the boundary gain that vKITTI2->NYU showed, the
+  cause is GT sharpness. If it does not, D was measuring domain or the
+  synthetic/real gap, and D section 2 needs rewriting.
+
+  Median alignment throughout: metric depth does not transfer across datasets,
+  and the boundary metrics are ratio-based so alignment does not affect them.
+
+seeds: [0, 1, 2]
+
+base:
+  data:
+    val_split: dev
+    eval_sets: [nyu, hypersim, vkitti2, diode_indoor]
+    img_size: [320, 416]
+    batch_size: 12
+    num_workers: 4
+    train_limit: null
+    val_limit: 400
+    eval_limit: 400
+  optim:
+    total_steps: 6000
+    max_lr: 3.0e-4
+    ema_decay: 0.9995
+    ema_warmup: 1000
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    backbone: effb0ns
+    pretrained: true
+  loss_terms: [si, berhu, log10]
+
+generate:
+  - kind: explicit
+    variants:
+      - name: train_nyu
+        overrides: {data.train: nyu, data.val: nyu}
+        tags: {gt: soft, domain: indoor, real: "yes"}
+      - name: train_hypersim
+        overrides: {data.train: hypersim, data.val: hypersim}
+        tags: {gt: sharp, domain: indoor, real: "no"}
+      - name: train_vkitti2
+        overrides: {data.train: vkitti2, data.val: vkitti2}
+        tags: {gt: sharp, domain: outdoor, real: "no"}

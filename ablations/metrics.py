@@ -109,11 +109,19 @@ def align_depth(pred: torch.Tensor,
 # ─────────────────────────────────────────────────────────────────────────────
 # Evaluation crops
 # ─────────────────────────────────────────────────────────────────────────────
+# Canonical Eigen NYU crop: rows 45:471, cols 41:601 of the 480x640 frame
+# (Eigen et al., NeurIPS 2014), which is what BTS, AdaBins, GLPDepth, LMDepth
+# and this repo's own eval_nyu.py all use. Scaled by ratio so it applies at any
+# evaluation resolution.
+EIGEN_CROP_480x640 = (45, 471, 41, 601)
+
+
 def eigen_crop_mask(h: int, w: int, device) -> torch.Tensor:
-    """Eigen NYU crop, expressed as fractions of the canonical 480x640 frame."""
+    """Eigen NYU crop, scaled from its canonical 480x640 definition."""
+    t0, t1, l0, l1 = EIGEN_CROP_480x640
     m = torch.zeros(h, w, dtype=torch.bool, device=device)
-    t, b = int(0.3324324 * h), int(0.91351351 * h)
-    l, r = int(0.0359477 * w), int(0.96405229 * w)
+    t, b = int(round(t0 * h / 480)), int(round(t1 * h / 480))
+    l, r = int(round(l0 * w / 640)), int(round(l1 * w / 640))
     m[t:b, l:r] = True
     return m
 
@@ -269,6 +277,7 @@ def boundary_prf(pred: torch.Tensor,
     """
     f1s, ps, rs = [], [], []
     per_t = {}
+    ratio_counts = [0, 0]          # predicted, true contour pixels at t=10%
     stack_p = _ratio_stack(pred, valid)
     stack_g = _ratio_stack(gt, valid)
     for t in thresholds:
@@ -285,16 +294,28 @@ def boundary_prf(pred: torch.Tensor,
         f1 = 2 * p * r / (p + r) if (p + r) > 0 else 0.0
         ps.append(p); rs.append(r); f1s.append(f1)
         per_t[int(t)] = f1
+        if int(t) == 10:
+            ratio_counts = [n_p, n_g]
 
     if not f1s:
         return {"bf1": float("nan"), "bprec": float("nan"), "brec": float("nan"),
-                "bf1_t10": float("nan"), "bf1_t25": float("nan")}
+                "bf1_t10": float("nan"), "bf1_t25": float("nan"),
+                "contour_ratio": float("nan")}
     return {
         "bf1": float(np.mean(f1s)),
         "bprec": float(np.mean(ps)),
         "brec": float(np.mean(rs)),
         "bf1_t10": per_t.get(10, float("nan")),
         "bf1_t25": per_t.get(25, float("nan")),
+        # Predicted contour pixels / true contour pixels, at t=10%.
+        # F1 does not adequately punish emitting contours everywhere: recall
+        # rises faster than precision falls, so a model that over-expands depth
+        # contrast scores well while localising nothing. A vKITTI2-trained
+        # model evaluated on NYU emits 1.26x more contours than the GT contains
+        # and posts 4.75x the BF1 of an NYU-trained model whose depth is far
+        # more accurate. Report this alongside BF1: ~1.0 is faithful, >>1 means
+        # the BF1 is bought with over-prediction, <<1 means the model is flat.
+        "contour_ratio": float(ratio_counts[0] / max(ratio_counts[1], 1)),
     }
 
 
@@ -641,7 +662,7 @@ def edge_error_ratio(pred: torch.Tensor,
 # ─────────────────────────────────────────────────────────────────────────────
 # Public entry point
 # ─────────────────────────────────────────────────────────────────────────────
-BOUNDARY_METRIC_KEYS = ("bf1", "bprec", "brec", "bf1_t10", "bf1_t25",
+BOUNDARY_METRIC_KEYS = ("bf1", "bprec", "brec", "bf1_t10", "bf1_t25", "contour_ratio",
                         "dbe_acc", "dbe_comp",
                         "ebw", "ebw_gt", "ebw_excess",
                         "fpr", "absrel_edge", "absrel_flat", "err_ratio")

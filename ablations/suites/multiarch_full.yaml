@@ -1,0 +1,233 @@
+name: multiarch_full
+group: mafull
+description: 'J -- suite I at convergence.
+
+
+  Identical design to multiarch_power (3 encoders x 6 arms, same four
+
+  contrasts) but trained for the full 50 epochs rather than 1.58, at 3 seeds
+
+  instead of 5. It exists because this study has twice shown conclusions
+
+  INVERT with budget: between 1.5k and 6k steps the `si` effect flipped, the
+
+  DoG-removal effect flipped sign, and the bin-head effect collapsed from
+
+  +0.0107 to +0.0002 BF1. A null result at 1.58 epochs therefore cannot
+
+  establish that an architecture effect is absent -- only that it is not
+
+  detectable there.
+
+
+  Read as a pair with suite I: I gives breadth (5 seeds, 3 encoders, short),
+
+  J gives depth (3 seeds, 3 encoders, converged). Where they disagree, the
+
+  disagreement is itself the result -- it is direct evidence for the paper''s
+
+  central claim that short-budget ablations mislead.
+
+
+  50 epochs = 95000 steps at batch 24, matching train_nyu.py and the
+
+  convergence the published baselines were trained to.'
+seeds:
+- 0
+- 1
+- 2
+base:
+  data:
+    train: nyu
+    val: nyu
+    val_split: dev
+    eval_sets: []
+    img_size:
+    - 320
+    - 416
+    batch_size: 24
+    num_workers: 5
+    train_limit: null
+    val_limit: 500
+  optim:
+    total_steps: 95000
+    max_lr: 0.0003
+    ema_decay: 0.9995
+    ema_warmup: 2000
+  eval:
+    alignment: median
+    boundary: true
+  model:
+    pretrained: true
+generate:
+- kind: explicit
+  variants:
+  - name: mnv3l__A_si
+    overrides:
+      loss_terms: &id001
+      - si
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: A_si
+      role: baseline
+  - name: mnv3l__B_si_grad
+    overrides:
+      loss_terms: &id002
+      - si
+      - log_grad
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: mnv3l__C_best3
+    overrides:
+      loss_terms: &id003
+      - si
+      - berhu
+      - log10
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: C_best3
+      role: reference
+  - name: mnv3l__D_full7
+    overrides:
+      loss_terms: &id004
+      - si
+      - berhu
+      - log10
+      - log_grad
+      - vnl
+      - consistency
+      - edge
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: D_full7
+      role: 'loss: full set'
+  - name: mnv3l__E_nodog
+    overrides:
+      loss_terms: &id005
+      - si
+      - berhu
+      - log10
+      model.dog_enabled: false
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: mnv3l__F_direct
+    overrides:
+      loss_terms: &id006
+      - si
+      - berhu
+      - log10
+      model.head: direct
+      model.backbone: mnv3l
+    tags:
+      backbone: mnv3l
+      arm: F_direct
+      role: 'arch: direct head'
+  - name: effb0ns__A_si
+    overrides:
+      loss_terms: *id001
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: A_si
+      role: baseline
+  - name: effb0ns__B_si_grad
+    overrides:
+      loss_terms: *id002
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: effb0ns__C_best3
+    overrides:
+      loss_terms: *id003
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: C_best3
+      role: reference
+  - name: effb0ns__D_full7
+    overrides:
+      loss_terms: *id004
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: D_full7
+      role: 'loss: full set'
+  - name: effb0ns__E_nodog
+    overrides:
+      loss_terms: *id005
+      model.dog_enabled: false
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: effb0ns__F_direct
+    overrides:
+      loss_terms: *id006
+      model.head: direct
+      model.backbone: effb0ns
+    tags:
+      backbone: effb0ns
+      arm: F_direct
+      role: 'arch: direct head'
+  - name: r18__A_si
+    overrides:
+      loss_terms: *id001
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: A_si
+      role: baseline
+  - name: r18__B_si_grad
+    overrides:
+      loss_terms: *id002
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: B_si_grad
+      role: 'loss: +log_grad'
+  - name: r18__C_best3
+    overrides:
+      loss_terms: *id003
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: C_best3
+      role: reference
+  - name: r18__D_full7
+    overrides:
+      loss_terms: *id004
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: D_full7
+      role: 'loss: full set'
+  - name: r18__E_nodog
+    overrides:
+      loss_terms: *id005
+      model.dog_enabled: false
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: E_nodog
+      role: 'arch: DoG removed'
+  - name: r18__F_direct
+    overrides:
+      loss_terms: *id006
+      model.head: direct
+      model.backbone: r18
+    tags:
+      backbone: r18
+      arm: F_direct
+      role: 'arch: direct head'

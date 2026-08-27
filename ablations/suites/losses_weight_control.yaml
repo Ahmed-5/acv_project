@@ -13,7 +13,7 @@ seeds: [0, 1]
 
 base:
   data: {train: nyu, val: nyu, val_split: dev, eval_sets: [], img_size: [240, 320],
-         batch_size: 16, num_workers: 6, train_limit: 24000, val_limit: 500}
+         batch_size: 16, num_workers: 6, train_limit: null, val_limit: 500}
   optim: {total_steps: 1500, max_lr: 3.0e-4, ema_decay: 0.999, ema_warmup: 400}
   eval: {alignment: median, boundary: true}
   model: {backbone: effb0ns, pretrained: true}

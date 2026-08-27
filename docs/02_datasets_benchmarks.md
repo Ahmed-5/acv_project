@@ -26,7 +26,7 @@ A benchmark earns a place in this study if it satisfies all four:
 | # | Dataset | Domain | Role | GT | Size | Status |
 |---|---|---|---|---|---|---|
 | 1 | **NYU Depth V2** | indoor | train + in-domain test | Kinect, colourisation-inpainted | 47 584 train / 654 Eigen test | downloaded (33 GB) |
-| 2 | **Virtual KITTI 2** | outdoor | train + in-domain test | rendered, dense, **exact** | 5 scenes × ~450 frames | downloaded (15 GB) |
+| 2 | **Virtual KITTI 2** | outdoor | train + in-domain test | rendered, dense, **exact** | 42 520 imgs (5 scenes × 10 variants × 2 cams); 19 000 in the train split | downloaded (15 GB) |
 | 3 | **KITTI depth-prediction val selection** | outdoor | zero-shot real outdoor | LiDAR, sparse | 1 000 frames | downloaded (1.9 GB) |
 | 4 | **DIODE (val)** | **both** | zero-shot cross-domain | FARO laser, dense, with validity mask | 325 indoor + 446 outdoor | downloaded (2.6 GB) |
 | 5 | *iBims-1* | indoor | boundary reference | laser + **hand-annotated depth edges** | 100 | optional, registration required |
@@ -49,7 +49,14 @@ NYU's own edge width at **3.5 px** (`ebw_gt` in
 number the paper reports is `ebw_excess = ebw − ebw_gt`: the blur the *model*
 adds on top of the blur the GT already has.
 
-**Virtual KITTI 2** — the outdoor training set. Chosen over KITTI raw for a
+**Virtual KITTI 2** — the outdoor training set. Note on split size: the
+release ships ten variants per scene (six photometric — clone, fog, morning,
+overcast, rain, sunset — and four camera rotations) for two cameras. An early
+version of this study used only `clone`/`Camera_0`, which is 950 training
+frames and produced a 48x imbalance against NYU; the loader now defaults to all
+variants and both cameras (19 000 frames) while holding dev/test to
+`clone`/`Camera_0` so held-out splits are not inflated by photometric copies of
+their own frames. Chosen over KITTI raw for a
 reason specific to this paper: its ground truth is rendered, so depth
 discontinuities are exact single-pixel steps and the edge metrics have their
 full dynamic range. KITTI's LiDAR GT is ~5 % dense and has essentially no
